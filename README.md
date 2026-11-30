@@ -1,0 +1,90 @@
+# GUMBALKAN – přehrávač závodu
+
+Interaktivní záznam vytrvalostního závodu: průběžné pořadí, mapa okruhu s polohou všech týmů, zastávky v boxech, vlajky a detail každého týmu se všemi koly.
+
+**Živě:** https://aazzuurroo-mj.github.io/GUMBALKAN/
+
+## Co je v repozitáři
+
+| Cesta | Obsah |
+|---|---|
+| `index.html` | Celý přehrávač (HTML, CSS a JavaScript v jednom souboru). Závod v sobě nemá, data si načítá. |
+| `races/index.json` | Seznam závodů. Co je tady, to přehrávač nabídne. |
+| `races/*.json` | Data jednotlivých závodů. |
+| `tracks/*.json` | Okruhy: středová čára, boxová ulička, rychlostní profil. |
+| `tools/speedhive-download.js` | Stažení závodu ze Speedhive live timingu z konzole prohlížeče. |
+| `tools/build-standalone.py` | Složení přehrávače a jednoho závodu do jediného souboru. |
+
+## Jak přidat další závod
+
+1. **Stáhni data.** Otevři session na speedhive.mylaps.com a v konzoli prohlížeče spusť `tools/speedhive-download.js`. Vznikne soubor `<ID-session>_raw.json`.
+2. **Ulož ho do `races/`**, ideálně pod čitelným názvem, třeba `races/nazev-zavodu-2027-05-01.json`.
+3. **Zapiš ho do `races/index.json`:**
+
+```json
+{
+  "id": "nazev-zavodu-2027-05-01",
+  "title": "NÁZEV ZÁVODU",
+  "date": "2027-05-01",
+  "track": "most",
+  "file": "races/nazev-zavodu-2027-05-01.json",
+  "flags": [{ "kind": "red", "from": 6090000, "to": 6720000, "note": "Přerušení závodu" }],
+  "lapAdjustReason": "Penalizace za výměnu auta",
+  "follow": ["19"]
+}
+```
+
+Povinné jsou `id`, `file` a `track`. Ostatní je volitelné:
+
+- `flags` – vlajky, které přehrávač z dat nepozná. Časy jsou v milisekundách od startu závodu. `kind` je `red` nebo `yellow`.
+- `lapAdjustReason` – popis, který se ukáže u týmů, jimž časomíra během závodu upravila počet kol.
+- `follow` – startovní čísla týmů, které jsou sledované hned po otevření.
+- `default` na začátku souboru určuje, který závod se otevře jako první.
+
+Přehrávač umí dva formáty dat: surový export ze Speedhive (to, co stáhne skript) a vlastní `race-replay/1`. Konkrétní závod jde otevřít odkazem `?race=<id>`.
+
+## Formát `race-replay/1`
+
+```json
+{
+  "format": "race-replay/1",
+  "event": "Název akce", "session": "Název session", "date": "2026-11-29", "startTimeOfDay": "09:30:00",
+  "flags": [{ "kind": "red", "from": 6090000, "to": 6720000 }],
+  "teams": [{
+    "no": "19", "name": "PUMA", "cls": "14",
+    "startOffset": 25692,
+    "laps": [167635, 151643],
+    "pitIn": [10, 34],
+    "lapAdjust": { "afterRecord": 57, "laps": -15, "reason": "Penalizace za výměnu auta" }
+  }]
+}
+```
+
+- `laps` – časy kol v milisekundách, tak jak šly za sebou.
+- `startOffset` – čas od startu závodu do prvního průjezdu cílem (před prvním měřeným kolem).
+- `pitIn` – indexy kol (od nuly), která skončila průjezdem boxovou uličkou.
+- `cls` – konečná klasifikace: číslo, `DNF` nebo `DNS`.
+
+Všechno ostatní si přehrávač dopočítá: časy průjezdů cílem, pořadí v každém okamžiku, odstupy, nejlepší kola a stání v boxech.
+
+## Co je změřené a co dopočítané
+
+- **Změřené:** časy kol, průjezdy cílem, průjezdy boxovou uličkou, konečné pořadí. Pořadí, počty kol i nejlepší kola přehrávače sedí s výsledkovou listinou.
+- **Dopočítané:** poloha auta uvnitř kola. Počítá se z rychlostního profilu okruhu, který je stejný pro všechny týmy a jen se roztahuje podle času kola. Profil Mostu je průměr dvou naměřených kol.
+- **Odhad:** žluté fáze (když většina pole jede výrazně pomaleji) a místo, kde auto stojí při zastávce, kterou měření v boxech nezachytilo.
+
+## Jiný okruh
+
+Nový okruh potřebuje vlastní soubor v `tracks/`: středovou čáru jako seznam bodů od cílové čáry ve směru jízdy, boxovou uličku, podíl času kola v každém bodě (`timeFrac`) a rychlost v každém bodě (`speedKmh`). Vzorem je `tracks/most.json`.
+
+## Jeden soubor na poslání
+
+```
+python3 tools/build-standalone.py races/gumbalkan-6h-most-2026-11-29.json tracks/most.json gumbalkan-v1.0.html
+```
+
+Výsledný soubor funguje po otevření dvojklikem, bez serveru. Písma si stahuje z internetu, offline použije náhradní.
+
+## Zdroj dat
+
+Časy kol pocházejí z veřejného live timingu MYLAPS Speedhive. Mapa okruhu vychází z SVG nákresu Autodromu Most.

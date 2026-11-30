@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Replay Most</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zalando+Sans+Expanded:wght@900&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one-screen timing wall. Leaderboard left, tracker map right, transport bar pinned at the bottom. Single dark theme by choice. */
+:root{
+  color-scheme:dark;
+  --bg:#0c0d12; --panel:#14161d; --panel-2:#1b1e27; --panel-3:#232733; --line:#2b3040;
+  --text:#eef1f7; --dim:#8c93a6; --faint:#5b6275;
+  --accent:#d81e3a;
+  --gain:#27d17c; --loss:#ff4f64; --best:#b77bff; --pit:#ffb224; --flag-y:#ffd43b; --flag-r:#ff3b4e;
+  --f-team:"Zalando Sans Expanded","Arial Black","Helvetica Neue",Arial,sans-serif;
+  --f-display:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --f-num:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --row-h:30px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:14px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.top{background:var(--accent);display:flex;align-items:center;gap:20px;padding:0 18px;min-height:50px;flex-wrap:wrap}
+.top .ev{display:flex;flex-direction:column;line-height:1.05;padding:6px 0}
+.top .ev b{font-family:var(--f-team);font-weight:900;font-size:15px;letter-spacing:0;text-transform:uppercase}
+.top .ev span{font-family:var(--f-display);font-weight:500;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.top .sp{flex:1}
+.chip{font-family:var(--f-display);font-weight:700;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:3px;background:rgba(0,0,0,.28);white-space:nowrap}
+.top{position:relative}
+.flagstrip{position:absolute;left:0;right:0;bottom:-5px;height:5px;z-index:6;background:#1fbf6b}
+body[data-flag="y"] .flagstrip{background:var(--flag-y)}
+body[data-flag="r"] .flagstrip{background:repeating-linear-gradient(90deg,#ff2d43 0 28px,#fff 28px 32px)}
+body[data-flag="f"] .flagstrip{background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/10px 10px}
+body[data-flag="s"] .flagstrip{background:#5b6275}
+.chip.flag-g{background:#0d3b24;color:#7dffb5}
+.chip.flag-s{background:rgba(0,0,0,.28)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px}
+body[data-flag="r"] .chip .dot{animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:.15}}
+body[data-flag="r"] .trk-outer{stroke:#8a2233}
+body[data-flag="y"] .trk-outer{stroke:#7d6a1c}
+.fbanner{position:absolute;left:50%;top:74px;transform:translateX(-50%);display:none;align-items:center;gap:12px;padding:8px 16px;border-radius:4px;font-family:var(--f-display);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:14px;white-space:nowrap;pointer-events:none;z-index:3}
+.fbanner small{font-family:var(--f-num);font-weight:500;font-size:12px;letter-spacing:0;text-transform:none}
+body[data-flag="r"] .fbanner{display:flex;background:#ff2d43;color:#fff}
+body[data-flag="y"] .fbanner{display:flex;background:var(--flag-y);color:#201a00}
+body[data-flag="f"] .fbanner{display:flex;background:#fff;color:#111}
+.st.red{background:#ff2d43;color:#fff}
+.name .pen{font-family:var(--f-num);font-size:10.5px;font-weight:700;color:var(--loss);margin-left:6px;letter-spacing:0}
+table.laps tr.pen td{background:#3a1218;color:#ff9aa6;text-align:left;font-family:var(--f-display);font-weight:600;letter-spacing:.06em;font-size:12.5px;cursor:default}
+.car.held circle.d{stroke:#ff2d43;stroke-width:2}
+.chip.flag-y{background:var(--flag-y);color:#201a00}
+.chip.flag-r{background:#fff;color:var(--flag-r)}
+.chip.flag-f{background:#fff;color:#111}
+.clock{display:flex;gap:16px;align-items:baseline}
+.clock div{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+.clock small{font-family:var(--f-display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.clock b{font-family:var(--f-num);font-weight:700;font-size:17px}
+.top .tool{font-family:var(--f-display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;padding:6px 10px;border:1px solid rgba(255,255,255,.45);border-radius:3px}
+.top .tool:hover{background:rgba(0,0,0,.2)}
+.top select.tool{background:transparent;color:#fff;max-width:240px}
+.top select.tool option{color:#111}
+.booterr{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--text);padding:24px;text-align:center;line-height:1.5;z-index:20}
+
+/* ---------- main ---------- */
+.main{display:flex;min-height:0;min-width:0;--split:57%}
+.main.v{flex-direction:column}
+.main.h .board{flex:0 0 var(--split);min-width:300px;max-width:calc(100% - 247px)}
+.main.h .side{flex:1 1 0;min-width:240px}
+.main.v .side{order:0;flex:0 0 var(--split);min-height:150px;max-height:calc(100% - 137px)}
+.main.v .splitbar{order:1}
+.main.v .board{order:2;flex:1 1 0;min-height:130px;border-right:0}
+.splitbar{flex:0 0 7px;background:var(--line);cursor:col-resize;position:relative;touch-action:none;z-index:4}
+.main.v .splitbar{cursor:row-resize}
+.splitbar::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:34px;border-radius:2px;background:var(--faint);transform:translate(-50%,-50%)}
+.main.v .splitbar::after{width:34px;height:3px}
+.splitbar:hover,.splitbar.drag{background:#4a5066}
+.splitbar:hover::after,.splitbar.drag::after{background:#fff}
+body.resizing{user-select:none;cursor:col-resize}
+body.resizing .row{transition:none}
+.board{background:var(--panel);display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;min-width:0;container-type:inline-size;container-name:board;overflow:hidden}
+.board-tools{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{font-family:var(--f-display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;padding:4px 12px;color:var(--dim)}
+.seg button[aria-pressed="true"]{background:var(--panel-3);color:var(--text)}
+.board-tools .hint{color:var(--faint);font-size:12px;margin-left:auto}
+.cols,.row{display:grid;grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 92px 96px 74px 74px;align-items:center;column-gap:6px;padding:0 10px 0 6px}
+/* the table drops its least important columns as its pane gets narrower */
+@container board (max-width:700px){ .cols,.row{grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 92px 96px 74px} .c-best{display:none} .board-tools .hint{display:none} }
+@container board (max-width:600px){ .cols,.row{grid-template-columns:30px 18px 32px minmax(80px,1fr) 42px 92px 96px} .c-last{display:none} }
+@container board (max-width:500px){ .cols,.row{grid-template-columns:28px 16px 30px minmax(70px,1fr) 38px 84px 84px;column-gap:4px} }
+@container board (max-width:400px){ .cols,.row{grid-template-columns:26px 14px 28px minmax(60px,1fr) 84px 80px} .c-laps{display:none} .star{display:none} }
+.cols{font-family:var(--f-display);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);height:28px;border-bottom:1px solid var(--line);background:var(--panel)}
+.cols span.r,.row .r{text-align:right}
+.scroll{overflow:auto;min-height:0;position:relative}
+.rows{position:relative}
+.row{position:absolute;left:0;right:0;top:0;height:var(--row-h);transition:transform .55s cubic-bezier(.2,.8,.2,1);border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;will-change:transform}
+.row:hover{background:var(--panel-2)}
+.row.sel{background:var(--panel-3)}
+.row.fol{box-shadow:inset 3px 0 0 #fff}
+.row.inpit{background:rgba(255,178,36,.16)}
+.row.inpit::after{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:var(--pit)}
+.row.inpit .name{color:#ffd58a}
+.row.inpit:hover{background:rgba(255,178,36,.24)}
+.cols button{white-space:nowrap;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--text);text-align:right;padding:3px 0;border-bottom:1px dashed var(--faint);justify-self:end}
+.cols button:hover{color:#fff;border-bottom-color:#fff}
+.namebox{display:flex;align-items:center;gap:4px;min-width:0}
+/* Zalando Sans Expanded swaps the word space for a figure-wide one when tabular figures are on, so names opt out */
+.name,.top .ev b,.d-head h2,.wcard .n,.tag text{font-variant-numeric:normal}
+.lapchip{justify-self:end;background:var(--panel-3);border-radius:3px;padding:2px 6px;font-size:12.5px;font-weight:600;min-width:34px;text-align:right}
+.lapchip:empty{display:none}
+.t.newbest{animation:pbFlash 1.2s ease-out 3;border-radius:3px;font-weight:700}
+.t.newbest::before{content:"▲ ";font-size:9px;vertical-align:1px}
+@keyframes pbFlash{0%{background:currentColor;box-shadow:0 0 0 2px currentColor}35%{background:transparent;box-shadow:none}}
+.car.inpit circle.d{animation:pitPulse 1.1s ease-in-out infinite}
+@keyframes pitPulse{50%{stroke-width:5;stroke-opacity:.35}}
+.row.gone{opacity:.45}
+.row.up{animation:flashUp 1.6s ease-out}
+.row.down{animation:flashDown 1.6s ease-out}
+@keyframes flashUp{0%{background:rgba(39,209,124,.38)}100%{background:transparent}}
+@keyframes flashDown{0%{background:rgba(255,79,100,.38)}100%{background:transparent}}
+.star{color:var(--faint);font-size:14px;line-height:1;width:22px;height:24px;flex:none}
+.star:hover{color:var(--text)}
+.star[aria-pressed="true"]{color:#ffd43b}
+.pos{font-family:var(--f-team);font-weight:900;font-size:13px;text-align:right}
+.chg{font-family:var(--f-num);font-size:9.5px;font-weight:700;white-space:nowrap;text-align:left;margin:0 -4px 0 -3px}
+.chg.up{color:var(--gain)} .chg.down{color:var(--loss)}
+.badge{font-family:var(--f-num);font-weight:800;font-size:12px;border-radius:3px;padding:2px 0;text-align:center;min-width:30px}
+.name{font-family:var(--f-team);font-weight:900;font-size:11.5px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row .t{font-family:var(--f-num);font-size:13px;text-align:right;white-space:nowrap;padding:1px 3px}
+.t.pb{color:var(--gain)} .t.ob{color:var(--best)} .t.dim{color:var(--dim)}
+.st{justify-self:end;font-family:var(--f-num);font-size:11.5px;font-weight:700;white-space:nowrap;padding:2px 6px;border-radius:3px;color:var(--dim)}
+.row .st.pit{font-size:12.5px;padding:3px 8px;box-shadow:0 0 0 2px rgba(255,178,36,.35)}
+.st.pit{background:var(--pit);color:#1d1400}
+.st.stop{background:#5a3b00;color:#ffd58a}
+.st.out{background:#3a1218;color:#ff9aa6}
+.st.fin{background:#fff;color:#111}
+.st.wait{background:var(--panel-3);color:var(--dim)}
+
+/* ---------- map side ---------- */
+.side{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;background:radial-gradient(120% 90% at 60% 30%,#1a1d27 0%,#101117 60%,#0c0d12 100%)}
+.mapwrap{position:relative;min-height:0;padding:10px 14px 0}
+svg.map{width:100%;height:100%;display:block;overflow:hidden;touch-action:none;cursor:grab}
+svg.map.pan{cursor:grabbing}
+.zoom{position:absolute;right:14px;bottom:8px;display:flex;gap:4px;z-index:2}
+.zoom button{width:32px;height:32px;border-radius:4px;background:rgba(20,22,29,.9);border:1px solid var(--line);font-family:var(--f-num);font-weight:700;font-size:15px;line-height:1}
+.zoom button:hover{background:var(--panel-3)}
+.zoom button#zReset{width:auto;padding:0 9px;font-size:11.5px}
+.trk-outer{fill:none;stroke:#3a3f4f;stroke-width:19;stroke-linejoin:round;stroke-linecap:round}
+.trk-inner{fill:none;stroke:#1c1f29;stroke-width:14;stroke-linejoin:round}
+.trk-mid{fill:none;stroke:#555c70;stroke-width:.8;stroke-dasharray:5 7;opacity:.7}
+.pitlane{fill:none;stroke:#3a3f4f;stroke-width:11;stroke-linecap:round}
+.pitlane-in{fill:none;stroke:#1c1f29;stroke-width:7;stroke-linecap:round}
+.maplbl{font-family:var(--f-display);font-weight:600;font-size:calc(10px*var(--lbl,1));letter-spacing:.14em;fill:#7b8296;text-transform:uppercase}
+.car{cursor:pointer}
+.car circle{stroke:rgba(0,0,0,.55);stroke-width:1}
+.car text{font-family:var(--f-num);font-weight:800;font-size:14px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.car.fol circle.d{stroke:#fff;stroke-width:2.2}
+.car.sel circle.d{stroke:#fff;stroke-width:3}
+.car.inpit circle.d{stroke:var(--pit);stroke-width:2}
+.car .tag{display:none}
+.car.fol .tag,.car.sel .tag{display:block}
+.tag rect{fill:#fff;rx:3}
+.tag text{fill:#111;font-family:var(--f-team);font-weight:900;font-size:8.5px;text-anchor:start;dominant-baseline:central}
+.legend{position:absolute;left:18px;top:14px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;max-width:calc(100% - 290px)}
+.key{position:absolute;left:18px;bottom:8px;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);pointer-events:none}
+.key i{width:90px;height:4px;border-radius:2px;background:linear-gradient(90deg,hsl(4 85% 55%),hsl(60 85% 55%),hsl(136 85% 55%))}
+.tile{background:rgba(20,22,29,.82);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:150px}
+.tile small{display:block;font-family:var(--f-display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.tile b{font-family:var(--f-num);font-size:14px;font-weight:700}
+.tile span{font-family:var(--f-display);font-size:12.5px;font-weight:600;color:var(--dim);margin-left:6px}
+.note{position:absolute;right:16px;top:14px;max-width:250px;color:var(--faint);font-size:11.5px;line-height:1.35;text-align:right;pointer-events:none}
+
+.watch{border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;overflow-x:auto;min-height:92px;align-items:stretch}
+.watch .empty{color:var(--faint);font-size:13px;align-self:center}
+.wcard{flex:0 0 190px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center}
+.wcard:hover{border-color:#566}
+.wcard .p{font-family:var(--f-team);font-weight:900;font-size:20px;line-height:1;grid-row:span 2}
+.wcard .n{font-family:var(--f-team);font-weight:900;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .m{font-family:var(--f-num);font-size:11.5px;color:var(--dim);white-space:nowrap}
+.wcard .s{grid-column:1/-1;display:flex;justify-content:space-between;font-family:var(--f-num);font-size:11.5px}
+
+/* ---------- detail panel ---------- */
+.detail{position:absolute;left:0;top:0;bottom:0;width:min(400px,100%);background:var(--panel-2);border-right:1px solid var(--line);box-shadow:12px 0 30px rgba(0,0,0,.45);display:none;grid-template-rows:auto auto auto minmax(0,1fr);z-index:5}
+.detail.open{display:grid}
+.d-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.d-head .badge{font-size:15px;padding:4px 0;min-width:40px}
+.d-head h2{margin:0;font-family:var(--f-team);font-weight:900;font-size:14px;letter-spacing:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-head button{width:30px;height:30px;border-radius:50%;background:var(--panel-3);font-size:16px;line-height:1}
+.d-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.d-stats div{background:var(--panel-2);padding:8px 12px}
+.d-stats small{display:block;font-family:var(--f-display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.d-stats b{font-family:var(--f-num);font-size:14px;font-weight:700}
+.d-charts{padding:10px 12px 4px;border-bottom:1px solid var(--line)}
+.d-charts h3{margin:0 0 2px;font-family:var(--f-display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.d-charts svg{width:100%;height:84px;display:block;margin-bottom:6px}
+.d-charts text{font-family:var(--f-num);font-size:9px;fill:var(--dim)}
+.d-laps{overflow:auto;min-height:0}
+table.laps{width:100%;border-collapse:collapse;font-family:var(--f-num);font-size:12px}
+table.laps th{position:sticky;top:0;background:var(--panel-2);font-family:var(--f-display);font-weight:600;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:right;padding:6px 7px;border-bottom:1px solid var(--line)}
+table.laps td{text-align:right;padding:3px 7px;border-bottom:1px solid rgba(255,255,255,.04);white-space:nowrap}
+table.laps th:first-child,table.laps td:first-child{text-align:left}
+table.laps tr{cursor:pointer}
+table.laps tr:hover td{background:var(--panel-3)}
+table.laps tr.future td{color:var(--faint)}
+table.laps tr.cur td{background:#2c3140}
+table.laps td.pb{color:var(--gain)} table.laps td.ob{color:var(--best)}
+table.laps .pt{color:var(--pit);font-weight:700}
+
+/* ---------- transport ---------- */
+.bar{background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 16px}
+.play{width:42px;height:42px;border-radius:50%;background:#fff;color:#111;font-size:17px;display:grid;place-items:center}
+.speeds{display:flex;gap:2px}
+.speeds button{font-family:var(--f-num);font-size:12px;font-weight:700;padding:6px 8px;border-radius:3px;color:var(--dim)}
+.speeds button[aria-pressed="true"]{background:var(--panel-3);color:var(--text)}
+.scrub{position:relative;height:34px;display:flex;align-items:center}
+.bands{position:absolute;left:0;right:0;top:11px;height:12px;border-radius:3px;background:var(--panel-3);overflow:hidden}
+.bands i{position:absolute;top:0;bottom:0}
+.bands i.y{background:var(--flag-y);opacity:.75} .bands i.r{background:var(--flag-r);opacity:.85}
+.bands b{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.22)}
+.scrub input{position:relative;width:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;height:34px;cursor:pointer}
+.scrub input::-webkit-slider-runnable-track{height:12px;background:transparent}
+.scrub input::-moz-range-track{height:12px;background:transparent}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:26px;margin-top:-7px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.scrub input::-moz-range-thumb{width:4px;height:26px;background:#fff;border:0;border-radius:2px}
+.lapinfo{font-family:var(--f-num);font-size:13px;white-space:nowrap;text-align:right}
+.lapinfo small{display:block;font-family:var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-size:11px}
+
+dialog{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;max-width:520px;padding:18px 20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-family:var(--f-display);font-size:20px}
+dialog p{margin:0 0 10px;color:var(--dim);line-height:1.45}
+dialog .err{color:var(--loss)}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog .btn{padding:7px 14px;border-radius:4px;background:var(--panel-3);font-weight:600}
+dialog .btn.primary{background:#fff;color:#111}
+
+@media (max-width:760px){
+  .bar{grid-template-columns:auto 1fr auto}
+  .scrub{grid-column:1/-1;order:3}
+  .note{display:none}
+  .legend{max-width:calc(100% - 30px)}
+  .top{gap:10px;padding:0 10px}
+  .watch{min-height:0;padding:6px 10px}
+}
+@media (max-height:620px){ .watch{display:none} }
+@media (prefers-reduced-motion:reduce){.row{transition:none}.row.up,.row.down{animation:none}body[data-flag="r"] .chip .dot{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ev"><b id="evName">Závod</b><span id="evSub"></span></div>
+  <span class="chip" id="mode">Záznam</span>
+  <span class="chip flag-g" id="flag">Zelená</span>
+  <div class="sp"></div>
+  <div class="clock">
+    <div><small>Čas závodu</small><b id="ckRace">0:00:00</b></div>
+    <div><small>Hodiny</small><b id="ckDay">--:--:--</b></div>
+  </div>
+  <select class="tool" id="racePick" aria-label="Vybrat závod" hidden></select>
+  <button class="tool" id="btnLayout" type="button">Pod sebe</button>
+  <button class="tool" id="btnLoad" type="button">Načíst data</button>
+  <div class="flagstrip"></div>
+</header>
+
+<main class="main h" id="main">
+  <section class="board" aria-label="Pořadí">
+    <div class="board-tools">
+      <div class="seg" role="group" aria-label="Filtr týmů">
+        <button type="button" id="fAll" aria-pressed="true">Všichni</button>
+        <button type="button" id="fFol" aria-pressed="false">Sledovaní</button>
+      </div>
+      <span class="hint">Hvězdička za názvem tým sleduje, klik na řádek otevře detail</span>
+    </div>
+    <div class="cols"><span class="r">Poz</span><span></span><span>#</span><span>Tým</span><span class="r c-laps">Kol</span><span class="r">Stav</span><button type="button" id="gapMode" aria-label="Přepnout odstup: na předchozího nebo na prvního">Na předch. ⇄</button><span class="r c-last">Poslední</span><span class="r c-best">Nejlepší</span></div>
+    <div class="scroll" id="scroll"><div class="rows" id="rows"></div></div>
+  </section>
+
+  <div class="splitbar" id="splitbar" role="separator" aria-label="Změnit poměr tabulky a mapy" tabindex="0"></div>
+  <section class="side" aria-label="Mapa okruhu">
+    <div class="mapwrap">
+      <svg class="map" id="map" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poloha týmů na okruhu"></svg>
+      <div class="legend">
+        <div class="tile"><small>Lídr</small><b id="tLeader">–</b></div>
+        <div class="tile"><small>Nejrychlejší kolo</small><b id="tBest">–</b><span id="tBestWho"></span></div>
+        <div class="tile"><small>Na trati / v boxech</small><b id="tCount">–</b></div>
+      </div>
+      <div class="zoom" role="group" aria-label="Přiblížení mapy"><button type="button" id="zOut" aria-label="Oddálit">−</button><button type="button" id="zReset">100 %</button><button type="button" id="zIn" aria-label="Přiblížit">+</button></div>
+      <div class="key"><span id="spLo">Pomalu</span><i></i><span id="spHi">Rychle</span></div>
+      <div class="note" id="note"></div>
+      <div class="fbanner" id="fbanner"><span id="fbTxt"></span><small id="fbSub"></small></div>
+      <aside class="detail" id="detail" aria-label="Detail týmu">
+        <div class="d-head"><span class="badge" id="dBadge"></span><h2 id="dName"></h2><button type="button" class="star" id="dStar" aria-pressed="false" aria-label="Sledovat tým">★</button><button type="button" id="dClose" aria-label="Zavřít detail">✕</button></div>
+        <div class="d-stats" id="dStats"></div>
+        <div class="d-charts">
+          <h3>Časy kol</h3><svg id="chLap" viewBox="0 0 360 84" preserveAspectRatio="none"></svg>
+          <h3>Pozice</h3><svg id="chPos" viewBox="0 0 360 84" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="d-laps"><table class="laps"><thead><tr><th>Kolo</th><th>Čas</th><th>Na nejlepší</th><th>Poz</th><th>Čas závodu</th></tr></thead><tbody id="dLaps"></tbody></table></div>
+      </aside>
+    </div>
+    <div class="watch" id="watch"></div>
+  </section>
+</main>
+
+<footer class="bar">
+  <button class="play" id="play" type="button" aria-label="Přehrát">▶</button>
+  <div class="speeds" id="speeds" role="group" aria-label="Rychlost přehrávání"></div>
+  <div class="scrub"><div class="bands" id="bands"></div><input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="Čas závodu"></div>
+  <div class="lapinfo"><small>Kolo lídra</small><span id="lapNo">0</span></div>
+</footer>
+
+<dialog id="dlg">
+  <h2>Načíst jiný závod</h2>
+  <p>Vyber soubor JSON. Přehrávač umí vlastní formát <span class="num">race-replay/1</span> a surový export ze Speedhive live timingu (soubor <span class="num">…_raw.json</span> s výsledkovou listinou a koly jednotlivých týmů).</p>
+  <p>Mapa a rychlostní profil zůstávají z právě zobrazeného okruhu.</p>
+  <input type="file" id="file" accept=".json,application/json">
+  <p class="err" id="dlgErr"></p>
+  <div class="actions"><button type="button" class="btn" id="dlgClose">Zavřít</button></div>
+</dialog>
+
+<script type="application/json" id="race-data">/*RACE*/</script>
+<script type="application/json" id="track-data">/*TRACK*/</script>
+<script>
+"use strict";
+/* =====================================================================
+   1. FORMATTING
+   ===================================================================== */
+const pad=(n,w=2)=>String(n).padStart(w,"0");
+function fmtLap(ms){ if(ms==null||!isFinite(ms)) return "–"; const neg=ms<0; ms=Math.abs(Math.round(ms)); const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000), x=ms%1000; return (neg?"-":"")+(h?h+":"+pad(m):m)+":"+pad(s)+"."+pad(x,3); }
+function fmtClock(ms){ ms=Math.max(0,Math.floor(ms/1000)); return Math.floor(ms/3600)+":"+pad(Math.floor(ms%3600/60))+":"+pad(ms%60); }
+function fmtDur(ms){ const s=Math.max(0,Math.floor(ms/1000)); return (s>=3600?Math.floor(s/3600)+":"+pad(Math.floor(s%3600/60)):Math.floor(s/60))+":"+pad(s%60); }
+function fmtGap(ms){ if(ms==null) return ""; if(ms<60000) return "+"+(ms/1000).toFixed(3); const m=Math.floor(ms/60000); return "+"+m+":"+pad(Math.floor(ms%60000/1000))+"."+Math.floor(ms%1000/100); }
+function lapsWord(n){ return n===1?"kolo":(n<5?"kola":"kol"); }
+function parseTime(s){ if(s==null||s==="") return NaN; s=String(s).trim(); const neg=s[0]==="-"; if(neg) s=s.slice(1); if(!/^[\d:.]+$/.test(s)) return NaN; let v=0; for(const p of s.split(":")) v=v*60+Number(p); v=Math.round(v*1000); return neg?-v:v; }
+const median=a=>{ if(!a.length) return NaN; const b=[...a].sort((x,y)=>x-y), m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; };
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* =====================================================================
+   2. DATA SOURCES
+   A source returns a plain "race-replay/1" object. The model below is
+   rebuilt from that object, so a live source only has to deliver a new
+   object after each poll and call App.setRace(obj, {keepTime:true}).
+   ===================================================================== */
+const Sources={
+  /** Raw Speedhive live-timing dump: {data:{l:[...]}, competitors:{id:{results:[...]}}} or wrapped in sessions.* */
+  fromSpeedhiveRaw(raw,pick){
+    let ses=raw;
+    if(raw.sessions){ const keys=Object.keys(raw.sessions); const k=pick&&raw.sessions[pick]?pick:keys.sort((a,b)=>Object.values(raw.sessions[b].competitors||{}).filter(Boolean).length-Object.values(raw.sessions[a].competitors||{}).filter(Boolean).length)[0]; ses=raw.sessions[k]; }
+    if(!ses||!ses.data||!Array.isArray(ses.data.l)) throw new Error("V souboru chybí výsledková listina (data.l).");
+    const teams=[];
+    for(const c of ses.data.l){
+      const comp=ses.competitors&&ses.competitors[c.id];
+      const T={no:String(c.no),name:c.nam,cls:String(c.pos),officialLaps:c.ls||0,officialTotal:isNaN(parseTime(c.tTm))?null:parseTime(c.tTm),laps:[],pitIn:[],startOffset:null};
+      if(comp&&comp.results&&comp.results.length){
+        let recs=[],prev=NaN,brk=-1;
+        comp.results.forEach((r,i)=>{ let t=parseTime(r.lsTm),pit=false; if(isNaN(t)){ pit=/pit/i.test(String(r.lsTm)); t=prev+parseTime(r.lsTmDf); } prev=t; recs.push([isNaN(t)?null:t,pit]); if(brk<0&&r.ls!==i+1) brk=i; });
+        if(brk>0){ const to=comp.results[brk].ls; T.lapAdjust={afterRecord:brk,laps:to-brk}; if(recs[brk][0]===recs[brk-1][0]) recs.splice(brk,1); }
+        const known=recs.reduce((a,r)=>a+(r[0]||0),0), total=T.officialTotal!=null?T.officialTotal:known;
+        if(recs[0][0]==null){ recs[0][0]=Math.max(0,total-known); T.pitStart=true; T.startOffset=0; } else T.startOffset=Math.max(0,total-known);
+        T.laps=recs.map(r=>r[0]||0); T.pitIn=recs.map((r,i)=>r[1]?i:-1).filter(i=>i>=0);
+        const last=comp.results[comp.results.length-1]; if(last.spos) T.grid=last.spos;
+      }
+      teams.push(T);
+    }
+    const d=ses.data;
+    return {format:"race-replay/1",event:d.eNam||raw.event&&raw.event.n||"Závod",session:d.rnNam||"",date:(d.stod||"").slice(0,10),startTimeOfDay:(d.stod||"").slice(11,19)||null,source:"Speedhive live timing",teams};
+  },
+  fromAny(obj){
+    if(obj&&obj.format==="race-replay/1"&&Array.isArray(obj.teams)) return obj;
+    if(obj&&(obj.sessions||obj.data)) return Sources.fromSpeedhiveRaw(obj);
+    throw new Error("Neznámý formát souboru.");
+  }
+};
+
+/* =====================================================================
+   3. TRACK GEOMETRY
+   ===================================================================== */
+function buildTrack(tr){
+  const C=tr.center,N=C.length,TF=tr.timeFrac,M=tr.pitLane.length;
+  // push the pit lane away from the main straight so cars in the pits read as separate from cars on track
+  const PL=tr.pitLane.map((p,i)=>{ let bd=1e18,bc=C[0]; for(const c of C){ const d=(c[0]-p[0])**2+(c[1]-p[1])**2; if(d<bd){bd=d;bc=c;} } const q=i/(M-1), amt=20*Math.min(1,Math.sin(Math.PI*q)*2.4), len=Math.hypot(p[0]-bc[0],p[1]-bc[1])||1; return [p[0]+(p[0]-bc[0])/len*amt,p[1]+(p[1]-bc[1])/len*amt]; });
+  const at=f=>{ f=((f%1)+1)%1; const x=f*N,i=Math.floor(x),j=(i+1)%N,u=x-i; return [C[i][0]+(C[j][0]-C[i][0])*u,C[i][1]+(C[j][1]-C[i][1])*u]; };
+  const tfOf=f=>{ const x=Math.min(Math.max(f,0),1)*N,i=Math.min(N-1,Math.floor(x)); return TF[i]+(TF[i+1]-TF[i])*(x-i); };
+  const fOf=tf=>{ tf=Math.min(Math.max(tf,0),1); let lo=0,hi=N; while(hi-lo>1){ const m=(lo+hi)>>1; if(TF[m]<=tf) lo=m; else hi=m; } const d=TF[lo+1]-TF[lo]; return (lo+(d>0?(tf-TF[lo])/d:0))/N; };
+  const pit=q=>{ q=Math.min(Math.max(q,0),1); const x=q*(M-1),i=Math.min(M-2,Math.floor(x)),u=x-i; return [PL[i][0]+(PL[i+1][0]-PL[i][0])*u,PL[i][1]+(PL[i+1][1]-PL[i][1])*u]; };
+  let qsf=0,best=1e18; for(let i=0;i<M;i++){ const d=(PL[i][0]-C[0][0])**2+(PL[i][1]-C[0][1])**2; if(d<best){best=d;qsf=i/(M-1);} }
+  return {...tr,pitLane:PL,N,at,tfOf,fOf,pit,qsf,entry:tr.pitEntryFrac,exit:tr.pitExitFrac};
+}
+
+/* =====================================================================
+   4. RACE MODEL
+   Everything is derived from lap times: crossing times, a per-lap plan
+   (where the car is inside the lap) and the standings at any moment.
+   ===================================================================== */
+const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
+function buildModel(race,track){
+  // flags given with the race (confirmed) – detection below only fills in what is not given
+  const given=(race.flags||[]).map(f=>({kind:f.kind==="red"?"r":f.kind==="yellow"?"y":String(f.kind||"y")[0],a:f.from,b:f.to,note:f.note||"",known:true})).filter(w=>w.b>w.a);
+  const teams=race.teams.map((src,idx)=>{
+    const T={idx,no:String(src.no),name:src.name,cls:String(src.cls||""),src,laps:src.laps||[],off:src.startOffset||0,pitStart:!!src.pitStart,grid:src.grid||null};
+    const n=T.laps.length; T.n=n; T.dns=n===0;
+    T.pit=new Array(n).fill(false); (src.pitIn||[]).forEach(i=>{ if(i<n) T.pit[i]=true; });
+    T.c=new Array(n); let acc=T.off; for(let i=0;i<n;i++){ acc+=T.laps[i]; T.c[i]=acc; }
+    T.adjIdx=src.lapAdjust?src.lapAdjust.afterRecord:Infinity; T.adjLaps=src.lapAdjust?src.lapAdjust.laps:0;
+    T.classified=/^\d+$/.test(T.cls); T.lateStart=!T.dns&&(T.pitStart||T.off>LATE_START_MS);
+    // reference pace: rolling median of clean laps
+    const rough=median(T.laps.filter((_,i)=>i>0&&!T.pit[i]&&!T.pit[i-1]))||135000;
+    const clean=T.laps.map((L,i)=>i>0&&!T.pit[i]&&!T.pit[i-1]&&L<rough*1.2);
+    const all=median(T.laps.filter((_,i)=>clean[i]))||rough;
+    T.pace=all;
+    T.ref=T.laps.map((_,i)=>{ const w=[]; for(let j=Math.max(0,i-10);j<=Math.min(n-1,i+10);j++) if(clean[j]) w.push(T.laps[j]); return w.length>=3?median(w):all; });
+    T.clean=clean;
+    // best lap prefix
+    T.bestIdx=new Array(n); let bi=-1; for(let i=0;i<n;i++){ if(!(T.pitStart&&i===0)&&(bi<0||T.laps[i]<T.laps[bi])) bi=i; T.bestIdx[i]=bi; }
+    // per-lap plan
+    T.plan=new Array(n); T.pitMs=0; T.stops=0;
+    const slot=((idx*7)%11)/11;
+    T.qIn=Math.max(.04,track.qsf-.05-slot*.28); T.qOut=Math.min(.96,track.qsf+.05+slot*.28);
+    let prevIn=T.pitStart;
+    for(let i=0;i<n;i++){
+      const L=T.laps[i],R=T.ref[i]; let out=prevIn,inn=T.pit[i],assumed=false;
+      if(T.pitStart&&i===0){ T.plan[i]={wait:true,out:true,inn:true,S:L,Tpx:0,D:0,Tpe:0,W:0,tf0:0,tf1:0,entryT:0}; prevIn=true; continue; }
+      const a0=i===0?T.off:T.c[i-1];
+      const red=!inn&&!out&&i>0&&L>R+60000?given.find(w=>w.kind==="r"&&a0<w.b&&T.c[i]>w.a):null;
+      if(red){ // stopped on track under a red flag: drive to the queue before the line, wait, roll over the line at the restart
+        const D=Math.max(1000,Math.min(L-4000,Math.max(R,red.a-a0+45000))), fq=.985-slot*.05;
+        T.plan[i]={hold:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-4000,fq,tf0:0,tf1:track.tfOf(fq),entryT:D}; prevIn=false; continue;
+      }
+      if(!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
+      let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
+      const tf0=out?track.tfOf(track.exit):0, tf1=inn?track.tfOf(track.entry):1, Rt=R*(tf1-tf0);
+      if(L-Tpx-Tpe<.5*Rt){ const k=Math.max(0,L-.5*Rt)/Math.max(1,Tpx+Tpe); Tpx*=k; Tpe*=k; }
+      let S=0,W=0,D=L-Tpx-Tpe;
+      const ex=L-Tpx-Tpe-Rt;
+      if(ex>0&&(out||inn)){ if(out) S=ex; else W=ex; D=Rt; }
+      T.plan[i]={out,inn,assumed,S,Tpx,D,Tpe,W,tf0,tf1,entryT:S+Tpx+D};
+      if(inn){ T.stops++; }
+      prevIn=inn;
+    }
+    return T;
+  });
+  const byNo=new Map(teams.map(T=>[T.no,T]));
+  const started=teams.filter(T=>!T.dns);
+  const end=Math.max(...started.map(T=>T.c[T.n-1]),60000);
+  const leaderEnd=Math.min(...started.filter(T=>T.classified).map(T=>T.c[T.n-1]).concat(end))||end;
+
+  const countAt=(T,t)=>{ const c=T.c; let lo=0,hi=T.n; while(lo<hi){ const m=(lo+hi)>>1; if(c[m]<=t) lo=m+1; else hi=m; } return lo; };
+  const credited=(T,k)=>k+(k>=T.adjIdx?T.adjLaps:0);
+  // time at which team reached credited lap count n (using its current numbering)
+  const timeAtCredited=(T,n,k)=>{ if(n<=0) return T.off; let i=n-(k>=T.adjIdx?T.adjLaps:0); i=Math.min(Math.max(i,1),T.n); return T.c[i-1]; };
+
+  function stateOf(T,t){
+    const s={T,k:0,laps:0,mode:"dns",f:0,q:0,pitSince:null,assumed:false,last:null,best:null,bestLapNo:null,lastCross:null,pb:false};
+    if(T.dns) return s;
+    const k=countAt(T,t); s.k=k; s.laps=credited(T,k);
+    if(k>0){ s.last=T.laps[k-1]; const bi=T.bestIdx[k-1]; if(bi>=0){ s.best=T.laps[bi]; s.bestLapNo=bi+1; s.pb=bi===k-1&&k>1; } s.lastCross=T.c[k-1]; }
+    if(k===0&&t<T.off){ // before the first crossing
+      if(T.lateStart){ s.mode="wait"; s.q=T.qIn; s.pitSince=0; }
+      else { s.mode="track"; s.f=Math.max(.72,1-(T.off-t)/T.ref[0]*.9); }
+      return s;
+    }
+    if(k>=T.n){ // after the last crossing
+      const u=t-T.c[T.n-1];
+      if(T.classified){ s.mode="fin"; return s; }
+      if(T.pit[T.n-1]){ s.mode=u<600000?"pit":"out"; s.q=T.qOut; s.pitSince=T.c[T.n-1]-T.plan[T.n-1].Tpe-T.plan[T.n-1].W; return s; }
+      if(u<T.pace*.9){ s.mode="track"; s.f=track.fOf(u/T.pace); } else s.mode="out";
+      return s;
+    }
+    const p=T.plan[k], a=k===0?T.off:T.c[k-1]; let u=t-a;
+    if(p.wait){ s.mode="wait"; s.q=T.qIn; s.pitSince=0; return s; }
+    if(p.hold){
+      if(u<p.D){ s.mode="track"; s.f=track.fOf(p.tf1*(u/p.D)); }
+      else if(u<p.D+p.H){ s.mode="held"; s.f=p.fq; s.heldSince=a+p.D; }
+      else { s.mode="track"; s.f=p.fq+(1-p.fq)*Math.min(1,(u-p.D-p.H)/4000); }
+      return s;
+    }
+    if(p.out){
+      if(u<p.S+p.Tpx){
+        s.mode="pit"; s.assumed=k>0&&T.plan[k-1].assumed;
+        s.pitSince=k>0?(k>1?T.c[k-2]:T.off)+T.plan[k-1].entryT:0;
+        if(u<p.S){ const e=Math.min(1,u/5000); s.q=track.qsf+(T.qOut-track.qsf)*e; }
+        else s.q=T.qOut+(1-T.qOut)*((u-p.S)/Math.max(1,p.Tpx));
+        return s;
+      }
+      u-=p.S+p.Tpx;
+    }
+    if(u<p.D||!p.inn){ s.mode="track"; s.f=track.fOf(p.tf0+(p.tf1-p.tf0)*Math.min(1,u/Math.max(1,p.D))); return s; }
+    u-=p.D; s.mode="pit"; s.assumed=p.assumed; s.pitSince=a+p.entryT;
+    const A=p.W>0?p.Tpe*.7:p.Tpe;
+    if(u<A) s.q=(p.W>0?T.qIn:track.qsf)*(u/Math.max(1,A));
+    else if(u<A+p.W) s.q=T.qIn;
+    else s.q=T.qIn+(track.qsf-T.qIn)*Math.min(1,(u-A-p.W)/Math.max(1,p.Tpe*.3));
+    return s;
+  }
+
+  function cmp(a,b){
+    if(a.T.dns!==b.T.dns) return a.T.dns?1:-1;
+    if(a.laps!==b.laps) return b.laps-a.laps;
+    if(a.k===0&&b.k===0) return (a.T.lateStart-b.T.lateStart)||(a.T.off-b.T.off)||(a.T.idx-b.T.idx);
+    const ta=a.k?timeAtCredited(a.T,a.laps,a.k):a.T.off, tb=b.k?timeAtCredited(b.T,b.laps,b.k):b.T.off;
+    return (ta-tb)||(a.T.idx-b.T.idx);
+  }
+  function standings(t){
+    const st=teams.map(T=>stateOf(T,t)); st.sort(cmp);
+    let ob=null; for(const s of st) if(s.best!=null&&(ob==null||s.best<ob.best)) ob=s;
+    st.forEach((s,i)=>{
+      s.pos=i+1; s.overallBest=ob===s;
+      const ahead=i>0?st[i-1]:null, lead=st[0];
+      s.gap=gapTo(s,ahead,t); s.gapLead=i>0?gapTo(s,lead,t):null;
+    });
+    return st;
+  }
+  function gapTo(s,a,t){ // interval to the car ahead: time or whole laps
+    if(!a||s.T.dns||a.T.dns) return null;
+    if(s.k===0) return a.k===0?{ms:Math.max(0,s.T.off-a.T.off)}:{laps:a.laps};
+    const ts=timeAtCredited(s.T,s.laps,s.k);
+    const aheadThen=credited(a.T,countAt(a.T,ts));
+    const down=aheadThen-s.laps;
+    if(down>=1) return {laps:down};
+    const ta=timeAtCredited(a.T,s.laps,a.k);
+    return {ms:Math.max(0,ts-ta)};
+  }
+  // light rank used for the lap table (position after each crossing)
+  function posAfter(T){
+    if(T._pos) return T._pos;
+    T._pos=T.c.map(ct=>{ const st=teams.map(X=>{ const k=X.dns?0:countAt(X,ct); return {T:X,k,laps:X.dns?0:credited(X,k)}; }); st.sort(cmp); return st.findIndex(x=>x.T===T)+1; });
+    return T._pos;
+  }
+  // derived neutralisation / interruption windows
+  function flags(){
+    const step=10000, out=[]; let cur=null;
+    for(let t=step;t<leaderEnd;t+=step){
+      let run=0,inpit=0,slow=0,on=0;
+      for(const T of started){ const s=stateOf(T,t); if(s.mode==="pit"){ run++; inpit++; } else if((s.mode==="track"||s.mode==="held")&&s.k<T.n){ run++; on++; if(s.k>0&&T.laps[s.k]>T.ref[s.k]*1.17&&!T.plan[s.k].inn&&!T.plan[s.k].out) slow++; } }
+      let kind=run>=4&&inpit/run>=.55&&!given.some(w=>w.kind==="r")?"r":(on>=4&&slow/on>=.6?"y":null);
+      if(kind&&given.some(w=>t>=w.a-step&&t<w.b+step)) kind=null;
+      if(cur&&cur.kind===kind) cur.b=t+step; else { if(cur&&cur.kind) out.push(cur); cur={kind,a:t,b:t+step}; }
+    }
+    if(cur&&cur.kind) out.push(cur);
+    return out.filter(w=>w.b-w.a>=(w.kind==="r"?120000:60000)).concat(given).sort((x,y)=>x.a-y.a);
+  }
+  return {race,teams,byNo,end,leaderEnd,stateOf,standings,posAfter,flags:flags(),countAt,credited};
+}
+
+/* =====================================================================
+   5. APP
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const SVGNS="http://www.w3.org/2000/svg";
+const svg=(tag,attrs,parent)=>{ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; };
+const SPEEDS=[1,10,30,60,120,300,600];
+const store={ get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+
+const App={ pbNew:new Map(), gapMode:"int", t:0, playing:false, speed:60, follow:new Set(), sel:null, onlyFol:false, prevPos:new Map(), chg:new Map(), jumped:true, rowEls:new Map(), carEls:new Map(), lastBoard:0, lastDetail:0, st:[] };
+let track=null; // set at boot: embedded in the standalone file, fetched from tracks/ when hosted
+
+function teamColor(T){ const h=(T.idx*137.508+18)%360, l=[58,66,50,72][T.idx%4], s=[78,62,88][T.idx%3]; return {bg:`hsl(${h} ${s}% ${l}%)`,fg:l>=58?"#10121a":"#fff"}; }
+
+App.setRace=function(race,opt={}){
+  App.model=buildModel(race,track);
+  const M=App.model;
+  M.teams.forEach(T=>T.color=teamColor(T));
+  $("evName").textContent=race.event||"Závod";
+  $("evSub").textContent=[race.session,race.date,track.name].filter(Boolean).join(" · ");
+  document.title=(race.event||"Race Replay")+" – přehrávač";
+  App.day0=race.startTimeOfDay?parseTime(race.startTimeOfDay):null;
+  if(!opt.keepTime){ App.t=0; App.sel=null; }
+  const saved=store.get("rr.follow."+(race.event||""),null);
+  App.follow=new Set((saved||[]).filter(no=>M.byNo.has(no)));
+  if(!saved) (race.follow||[]).forEach(no=>{ if(M.byNo.has(String(no))) App.follow.add(String(no)); });
+  $("seek").max=Math.ceil(M.end/1000);
+  buildBands(); buildRows(); buildMap(); App.jumped=true; App.prevPos.clear(); App.chg.clear();
+  renderAll(true);
+};
+
+function buildBands(){
+  const M=App.model,b=$("bands"); b.innerHTML="";
+  for(const w of M.flags){ const i=document.createElement("i"); i.className=w.kind; i.style.left=(w.a/M.end*100)+"%"; i.style.width=((w.b-w.a)/M.end*100)+"%"; b.appendChild(i); }
+  for(let h=3600000;h<M.end;h+=3600000){ const m=document.createElement("b"); m.style.left=(h/M.end*100)+"%"; b.appendChild(m); }
+}
+
+function buildRows(){
+  const rows=$("rows"); rows.innerHTML=""; App.rowEls.clear();
+  for(const T of App.model.teams){
+    const r=document.createElement("div"); r.className="row"; r.tabIndex=0; r.dataset.no=T.no; r.setAttribute("role","button");
+    r.innerHTML=`<span class="pos"></span><span class="chg"></span><span class="badge" style="background:${T.color.bg};color:${T.color.fg}">${esc(T.no)}</span><span class="namebox"><span class="name">${esc(T.name)}<span class="pen" hidden>${T.adjLaps?esc(String(T.adjLaps).replace("-","−"))+" kol":""}</span></span><button type="button" class="star" aria-pressed="false" aria-label="Sledovat ${esc(T.name)}">★</button></span><span class="lapchip laps c-laps"></span><span class="st"></span><span class="t gap"></span><span class="t last c-last"></span><span class="t best c-best"></span>`;
+    const q=s=>r.querySelector(s);
+    const el={r,pen:q(".pen"),star:q(".star"),pos:q(".pos"),chg:q(".chg"),laps:q(".laps"),best:q(".best"),last:q(".last"),gap:q(".gap"),st:q(".st"),cache:{}};
+    el.star.addEventListener("click",e=>{ e.stopPropagation(); toggleFollow(T.no); });
+    r.addEventListener("click",()=>select(T.no));
+    r.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); select(T.no); } });
+    rows.appendChild(r); App.rowEls.set(T.no,el);
+  }
+}
+
+function buildMap(){
+  const m=$("map"); m.innerHTML=""; App.carEls.clear();
+  const vb=track.viewBox, padL=26, padR=70, padT=40, padB=24;
+  App.vb={x:-padL,y:-padT,w:vb[2]+padL+padR,h:vb[3]+padT+padB};
+  if(!App.view) App.view={k:1,cx:App.vb.x+App.vb.w/2,cy:App.vb.y+App.vb.h/2};
+  applyView();
+  const d="M"+track.center.map(p=>p.join(",")).join("L")+"Z";
+  const pl="M"+track.pitLane.map(p=>p.join(",")).join("L");
+  svg("path",{d:pl,class:"pitlane"},m); svg("path",{d:pl,class:"pitlane-in"},m);
+  svg("path",{d,class:"trk-outer"},m); svg("path",{d,class:"trk-inner"},m);
+  // speed profile as a thin heat line: red = slow, green = fast
+  { const sp=track.speedKmh, lo=Math.min(...sp), hi=Math.max(...sp), step=4;
+    for(let i=0;i<track.N;i+=step){ let dd="M"+track.center[i].join(","); let v=0; for(let j=1;j<=step;j++){ const k=(i+j)%track.N; dd+="L"+track.center[k].join(","); v+=sp[k]; } const u=(v/step-lo)/(hi-lo); svg("path",{d:dd,fill:"none",stroke:`hsl(${Math.round(4+u*132)} 85% 55%)`,"stroke-width":2.2,"stroke-linecap":"round",opacity:.85},m); } }
+  // start/finish line and direction arrow
+  const a=track.at(0), b=track.at(.004), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), nx=-Math.sin(ang), ny=Math.cos(ang);
+  for(let i=-2;i<2;i++) for(let j=0;j<2;j++) svg("rect",{x:-2+j*2,y:i*4+(j?2:0),width:2,height:2,fill:"#fff",transform:`translate(${a[0]},${a[1]}) rotate(${ang*180/Math.PI})`},m);
+  for(let i=-2;i<2;i++) for(let j=0;j<2;j++) svg("rect",{x:-2+j*2,y:i*4+(j?0:2),width:2,height:2,fill:"#111",transform:`translate(${a[0]},${a[1]}) rotate(${ang*180/Math.PI})`},m);
+  const c=track.at(.03); svg("path",{d:"M-7,-5L5,0L-7,5Z",fill:"#fff",opacity:.75,transform:`translate(${c[0]+nx*-22},${c[1]+ny*-22}) rotate(${Math.atan2(track.at(.034)[1]-c[1],track.at(.034)[0]-c[0])*180/Math.PI})`},m);
+  const t1=svg("text",{x:a[0]-30,y:a[1]+30,class:"maplbl"},m); t1.textContent="Start / cíl";
+  const pm=track.pit(.5); const t2=svg("text",{x:pm[0]-14,y:pm[1]-16,class:"maplbl"},m); t2.textContent="Boxy";
+  App.carLayer=svg("g",{},m);
+  for(const T of App.model.teams){
+    if(T.dns) continue;
+    const g=svg("g",{class:"car"},App.carLayer); g.dataset.no=T.no;
+    const tag=svg("g",{class:"tag",transform:"translate(18,-23)"},g);
+    const label=T.name.length>18?T.name.slice(0,17)+"…":T.name, w=label.length*7.3+14;
+    svg("rect",{x:0,y:-8,width:w,height:16,rx:3},tag); const tt=svg("text",{x:6,y:.5},tag); tt.textContent=label;
+    svg("circle",{class:"d",r:14.5,fill:T.color.bg},g);
+    const tx=svg("text",{fill:T.color.fg},g); tx.textContent=T.no;
+    const ti=svg("title",{},g); ti.textContent=`#${T.no} ${T.name}`;
+    g.addEventListener("click",()=>{ if(!App.panned) select(T.no); });
+    App.carEls.set(T.no,{g,cache:{}});
+  }
+}
+
+/* ---------- map zoom and pan ---------- */
+App.carScale=1;
+function applyView(){
+  const B=App.vb,V=App.view; V.k=Math.min(8,Math.max(1,V.k));
+  const w=B.w/V.k,h=B.h/V.k;
+  V.cx=Math.min(B.x+B.w-w/2,Math.max(B.x+w/2,V.cx)); V.cy=Math.min(B.y+B.h-h/2,Math.max(B.y+h/2,V.cy));
+  $("map").setAttribute("viewBox",`${(V.cx-w/2).toFixed(2)} ${(V.cy-h/2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+  App.carScale=+(1/Math.pow(V.k,.62)).toFixed(3); // dots shrink less than the map grows, so a zoomed pack spreads out
+  $("zReset").textContent=Math.round(V.k*100)+" %";
+  $("map").style.setProperty("--lbl",App.carScale);
+}
+function svgPoint(x,y){ const m=$("map"),pt=m.createSVGPoint(); pt.x=x; pt.y=y; return pt.matrixTransform(m.getScreenCTM().inverse()); }
+function zoomAt(p,f){ const V=App.view,k2=Math.min(8,Math.max(1,V.k*f)),r=V.k/k2; V.cx=p.x-(p.x-V.cx)*r; V.cy=p.y-(p.y-V.cy)*r; V.k=k2; applyView(); renderAll(true); }
+function initZoom(){
+  const m=$("map"), ptr=new Map(); let last=null, moved=0, pinch=0;
+  m.addEventListener("wheel",e=>{ e.preventDefault(); zoomAt(svgPoint(e.clientX,e.clientY),Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018))); },{passive:false});
+  m.addEventListener("pointerdown",e=>{ ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(ptr.size===1){ last={x:e.clientX,y:e.clientY}; moved=0; App.panned=false; } else if(ptr.size===2){ const a=[...ptr.values()]; pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); } });
+  m.addEventListener("pointermove",e=>{
+    if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptr.size===2){ const a=[...ptr.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(pinch>0&&d>0){ zoomAt(svgPoint((a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2),d/pinch); App.panned=true; } pinch=d; return; }
+    const dx=e.clientX-last.x,dy=e.clientY-last.y; moved+=Math.abs(dx)+Math.abs(dy);
+    if(moved>5){ if(!App.panned){ App.panned=true; m.classList.add("pan"); try{ m.setPointerCapture(e.pointerId); }catch(_){} } const sc=m.getScreenCTM().a||1; App.view.cx-=dx/sc; App.view.cy-=dy/sc; applyView(); if(!App.playing) renderAll(true); }
+    last={x:e.clientX,y:e.clientY};
+  });
+  const up=e=>{ ptr.delete(e.pointerId); pinch=0; m.classList.remove("pan"); if(ptr.size===1){ const a=[...ptr.values()][0]; last={x:a.x,y:a.y}; } };
+  m.addEventListener("pointerup",up); m.addEventListener("pointercancel",up);
+  m.addEventListener("dblclick",e=>{ if(e.target.closest(".car")) return; zoomAt(svgPoint(e.clientX,e.clientY),1.8); });
+  const mid=()=>({x:App.view.cx,y:App.view.cy});
+  $("zIn").addEventListener("click",()=>zoomAt(mid(),1.5));
+  $("zOut").addEventListener("click",()=>zoomAt(mid(),1/1.5));
+  $("zReset").addEventListener("click",()=>{ App.view.k=1; applyView(); renderAll(true); });
+}
+/* ---------- split between table and map ---------- */
+function applyLayout(){
+  const m=$("main"); m.className="main "+App.layout; m.style.setProperty("--split",App.split[App.layout]+"%");
+  $("btnLayout").textContent=App.layout==="h"?"Pod sebe":"Vedle sebe";
+  $("splitbar").setAttribute("aria-orientation",App.layout==="h"?"vertical":"horizontal");
+}
+function initSplit(){
+  const bar=$("splitbar"), m=$("main");
+  App.layout=store.get("rr.layout",null)||(innerWidth<1100?"v":"h");
+  App.split=Object.assign({h:57,v:48},store.get("rr.split",{}));
+  const set=v=>{ App.split[App.layout]=Math.min(85,Math.max(15,Math.round(v*10)/10)); m.style.setProperty("--split",App.split[App.layout]+"%"); };
+  bar.addEventListener("pointerdown",e=>{ bar.setPointerCapture(e.pointerId); bar.classList.add("drag"); document.body.classList.add("resizing"); });
+  bar.addEventListener("pointermove",e=>{ if(!bar.classList.contains("drag")) return; const r=m.getBoundingClientRect(); set(App.layout==="h"?(e.clientX-r.left)/r.width*100:(e.clientY-r.top)/r.height*100); });
+  const end=()=>{ if(!bar.classList.contains("drag")) return; bar.classList.remove("drag"); document.body.classList.remove("resizing"); store.set("rr.split",App.split); };
+  bar.addEventListener("pointerup",end); bar.addEventListener("pointercancel",end);
+  bar.addEventListener("keydown",e=>{ const d={ArrowLeft:-2,ArrowUp:-2,ArrowRight:2,ArrowDown:2}[e.key]; if(d){ e.preventDefault(); e.stopPropagation(); set(App.split[App.layout]+d); store.set("rr.split",App.split); } });
+  $("btnLayout").addEventListener("click",()=>{ App.layout=App.layout==="h"?"v":"h"; store.set("rr.layout",App.layout); applyLayout(); });
+  applyLayout();
+}
+function toggleFollow(no){ if(App.follow.has(no)) App.follow.delete(no); else App.follow.add(no); store.set("rr.follow."+(App.model.race.event||""),[...App.follow]); renderAll(true); }
+function select(no){ App.sel=App.sel===no?null:no; if(App.sel) buildDetail(); renderAll(true); }
+
+/* ---------- render ---------- */
+function setTxt(el,cache,key,v){ if(cache[key]!==v){ cache[key]=v; el.textContent=v; } }
+function setCls(el,cache,key,v){ if(cache[key]!==v){ cache[key]=v; el.className=v; } }
+function statusOf(s,t){
+  switch(s.mode){
+    case "pit": return {cls:"st "+(s.assumed?"stop":"pit"),txt:(s.assumed?"STOP ":"PIT ")+fmtDur(t-s.pitSince)};
+    case "wait": return {cls:"st wait",txt:"ČEKÁ "+fmtDur(t)};
+    case "held": return {cls:"st red",txt:"STOJÍ "+fmtDur(t-s.heldSince)};
+    case "out": return {cls:"st out",txt:"ODSTOUPIL"};
+    case "fin": return {cls:"st fin",txt:"CÍL"};
+    case "dns": return {cls:"st out",txt:"DNS"};
+    default: { const n=s.T.stops?countStops(s):0; return {cls:"st",txt:n?n+"× box":""}; }
+  }
+}
+function countStops(s){ const T=s.T; let n=0; for(let i=0;i<s.k&&i<T.n;i++) if(T.plan[i].inn) n++; return n; }
+function gapTxt(g){ if(!g) return ""; return g.laps?"+"+g.laps+" "+lapsWord(g.laps):fmtGap(g.ms); }
+
+function renderBoard(st,t,force){
+  const now=performance.now(), rowH=30; let vis=0;
+  for(const s of st){
+    const T=s.T, el=App.rowEls.get(T.no), c=el.cache;
+    const prev=App.prevPos.get(T.no);
+    if(prev!=null&&prev!==s.pos&&!App.jumped&&!T.dns&&s.k>0){ App.chg.set(T.no,{d:prev-s.pos,until:now+7000}); el.r.classList.remove("up","down"); void el.r.offsetWidth; el.r.classList.add(prev>s.pos?"up":"down"); }
+    App.prevPos.set(T.no,s.pos);
+    const ch=App.chg.get(T.no); let chTxt="",chCls="chg";
+    if(ch){ if(now>ch.until||App.jumped) App.chg.delete(T.no); else { chTxt=(ch.d>0?"▲":"▼")+Math.abs(ch.d); chCls="chg "+(ch.d>0?"up":"down"); } }
+    const hidden=App.onlyFol&&!App.follow.has(T.no);
+    const y=hidden?-1:vis++;
+    if(c.y!==y){ c.y=y; el.r.style.transform=`translateY(${Math.max(0,y)*rowH}px)`; el.r.style.display=hidden?"none":""; }
+    setCls(el.r,c,"rc","row"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="out"||s.mode==="dns"?" gone":"")+(s.mode==="pit"?" inpit":"")+(el.r.classList.contains("up")?" up":"")+(el.r.classList.contains("down")?" down":""));
+    if(c.fol!==App.follow.has(T.no)){ c.fol=App.follow.has(T.no); el.star.setAttribute("aria-pressed",c.fol); }
+    setTxt(el.pos,c,"pos",T.dns?"–":String(s.pos));
+    setTxt(el.chg,c,"chg",chTxt); setCls(el.chg,c,"chgc",chCls);
+    setTxt(el.laps,c,"laps",T.dns?"":String(s.laps));
+    const pen=T.adjLaps!==0&&s.k>=T.adjIdx; if(c.pen!==pen){ c.pen=pen; el.pen.hidden=!pen; el.r.title=pen?(T.src.lapAdjust.reason||"Úprava počtu kol")+": "+String(T.adjLaps).replace("-","−")+" kol":""; }
+    // a new personal best is marked for a few seconds: green for the team's own best, purple when it is also the best of the race
+    if(c.bestNo!==undefined&&s.bestLapNo!==c.bestNo&&s.bestLapNo!=null&&!App.jumped&&s.k>1) App.pbNew.set(T.no,now+9000);
+    c.bestNo=s.bestLapNo;
+    let nb=App.pbNew.get(T.no); if(nb&&(now>nb||App.jumped)){ App.pbNew.delete(T.no); nb=0; }
+    setTxt(el.best,c,"best",s.best!=null?fmtLap(s.best):""); setCls(el.best,c,"bestc","t best c-best"+(s.overallBest?" ob":nb?" pb":"")+(nb?" newbest":""));
+    setTxt(el.last,c,"last",s.last!=null?fmtLap(s.last):""); setCls(el.last,c,"lastc","t last c-last"+(s.overallBest&&s.pb?" ob":s.pb?" pb":""));
+    const g=App.gapMode==="lead"?s.gapLead:s.gap;
+    setTxt(el.gap,c,"gap",s.pos===1&&!T.dns?"lídr":gapTxt(g)); setCls(el.gap,c,"gapc","t gap"+(s.pos===1?" dim":""));
+    const so=statusOf(s,t); setTxt(el.st,c,"st",so.txt); setCls(el.st,c,"stc",so.cls);
+  }
+  $("rows").style.height=(vis*rowH)+"px";
+}
+
+function renderMap(st){
+  for(const s of st){
+    const T=s.T, ce=App.carEls.get(T.no); if(!ce) continue; const c=ce.cache;
+    const show=s.mode==="track"||s.mode==="held"||s.mode==="pit"||s.mode==="wait";
+    if(c.show!==show){ c.show=show; ce.g.style.display=show?"":"none"; }
+    if(!show) continue;
+    const onTrack=s.mode==="track"||s.mode==="held", p=onTrack?track.at(s.f):track.pit(s.q);
+    ce.g.setAttribute("transform",`translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) scale(${App.carScale})`);
+    const cls="car"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="held"?" held":onTrack?"":" inpit");
+    if(c.cls!==cls){ c.cls=cls; ce.g.setAttribute("class",cls); if(App.follow.has(T.no)||App.sel===T.no) App.carLayer.appendChild(ce.g); }
+  }
+}
+
+function renderHud(st,t){
+  const M=App.model;
+  $("ckRace").textContent=fmtClock(t);
+  $("ckDay").textContent=App.day0!=null?fmtClock((App.day0+t)%86400000).padStart(8,"0"):"–";
+  const lead=st[0]; $("lapNo").textContent=lead&&!lead.T.dns?String(lead.laps):"0";
+  $("tLeader").textContent=lead&&!lead.T.dns?`#${lead.T.no} ${lead.T.name}`:"–";
+  const ob=st.find(s=>s.overallBest);
+  $("tBest").textContent=ob?fmtLap(ob.best):"–"; $("tBestWho").textContent=ob?`#${ob.T.no} · kolo ${ob.bestLapNo}`:"";
+  let on=0,pit=0; for(const s of st){ if(s.mode==="track"||s.mode==="held") on++; else if(s.mode==="pit"||s.mode==="wait") pit++; }
+  $("tCount").textContent=on+" / "+pit;
+  const f=$("flag"); let fk="g",ft="Zelená",fb="",w=null;
+  if(t>=M.leaderEnd){ fk="f"; ft="Šachovnice"; fb="Závod skončil"; }
+  else if(t<=0){ fk="s"; ft="Před startem"; }
+  else { w=M.flags.find(w=>t>=w.a&&t<w.b); if(w){ fk=w.kind==="r"?"r":"y"; ft=(fk==="r"?"Červená vlajka":"Žlutá")+(w.known?"":" (odhad)"); fb=fk==="r"?"Závod přerušen":"Neutralizace"; } }
+  if(f.dataset.k!==fk+ft){ f.dataset.k=fk+ft; f.className="chip flag-"+fk; f.innerHTML='<span class="dot"></span>'+esc(ft); document.body.dataset.flag=fk; $("fbTxt").textContent=fb; }
+  $("fbSub").textContent=w?`trvá ${fmtDur(t-w.a)} · ${fk==="r"?"restart":"konec"} v ${fmtClock(w.b)}${w.known?"":" (odhad)"}`:(fk==="f"?"vítěz projel cílem v "+fmtClock(M.leaderEnd):"");
+  const sk=$("seek"); if(!App.dragging) sk.value=Math.round(t/1000);
+  sk.setAttribute("aria-valuetext",fmtClock(t));
+}
+
+function renderWatch(st,t){
+  const w=$("watch"), list=st.filter(s=>App.follow.has(s.T.no));
+  const key=list.map(s=>s.T.no).join(",");
+  if(w.dataset.k!==key){
+    w.dataset.k=key; w.innerHTML="";
+    if(!list.length){ w.innerHTML='<span class="empty">Hvězdičkou v tabulce označ týmy, které chceš sledovat. Objeví se tady a zvýrazní se na mapě.</span>'; return; }
+    for(const s of list){ const d=document.createElement("div"); d.className="wcard"; d.dataset.no=s.T.no; d.innerHTML=`<span class="p"></span><span class="n"><span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg};padding:1px 5px;margin-right:6px">${esc(s.T.no)}</span>${esc(s.T.name)}</span><span class="m"></span><span class="s"><span class="l"></span><span class="st"></span></span>`; d.addEventListener("click",()=>select(s.T.no)); w.appendChild(d); }
+  }
+  for(const s of list){ const d=w.querySelector(`[data-no="${CSS.escape(s.T.no)}"]`); if(!d) continue;
+    d.querySelector(".p").textContent=s.T.dns?"–":"P"+s.pos;
+    d.querySelector(".m").textContent=s.T.dns?"nestartoval":`${s.laps} kol · ${s.pos===1?"lídr":gapTxt(s.gap)}`;
+    d.querySelector(".l").textContent=s.last!=null?"posl. "+fmtLap(s.last):"";
+    const so=statusOf(s,t), e=d.querySelector(".st"); e.className=so.cls; e.textContent=so.txt;
+  }
+}
+
+/* ---------- detail ---------- */
+function buildDetail(){
+  const M=App.model,T=M.byNo.get(App.sel); if(!T) return;
+  $("dBadge").textContent=T.no; $("dBadge").style.background=T.color.bg; $("dBadge").style.color=T.color.fg; $("dName").textContent=T.name;
+  const pos=M.posAfter(T), best=T.n?T.laps[T.bestIdx[T.n-1]]:null, tb=$("dLaps"); let html="";
+  for(let i=0;i<T.n;i++){
+    const p=T.plan[i], flag=p.wait?'<span class="pt">start z boxů</span> ':(p.inn?`<span class="pt">${p.assumed?"STOP":"PIT"}</span> `:"")+(p.out&&!p.wait&&i>0?'<span class="pt">výjezd</span> ':"");
+    if(i===T.adjIdx&&T.adjLaps) html+=`<tr class="pen"><td colspan="5">${esc(T.src.lapAdjust.reason||"Úprava počtu kol")} · ${String(T.adjLaps).replace("-","−")} kol · dál se počítá od kola ${i+1+T.adjLaps}</td></tr>`;
+    const hold=p.hold?'<span class="pt" style="color:#ff6b7c">červená</span> ':"";
+    html+=`<tr data-i="${i}"><td>${i+1} ${flag}${hold}</td><td>${fmtLap(T.laps[i])}</td><td>${T.laps[i]===best?"":"+"+((T.laps[i]-best)/1000).toFixed(3)}</td><td>${pos[i]}</td><td>${fmtClock(T.c[i])}</td></tr>`;
+  }
+  tb.innerHTML=html||'<tr><td colspan="5">Tým neodjel žádné kolo.</td></tr>';
+  tb.onclick=e=>{ const tr=e.target.closest("tr[data-i]"); if(tr) seekTo(T.c[+tr.dataset.i]+50); };
+  // charts
+  const W=360,H=84,padL=4,padR=4,padT=6,padB=6;
+  const cl=$("chLap"), cp=$("chPos"); cl.innerHTML=""; cp.innerHTML="";
+  if(T.n>1){
+    const lo=Math.min(...T.laps)*.985, hi=Math.min(Math.max(...T.laps),T.pace*1.45);
+    const X=i=>padL+(W-padL-padR)*(i/(T.n-1)), Y=v=>padT+(H-padT-padB)*(1-(Math.min(v,hi)-lo)/(hi-lo));
+    svg("path",{d:`M${X(0)},${H-padB}`+T.laps.map((v,i)=>`L${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("")+`L${X(T.n-1)},${H-padB}Z`,fill:T.color.bg,opacity:.16},cl);
+    svg("path",{d:"M"+T.laps.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("L"),fill:"none",stroke:T.color.bg,"stroke-width":1.3,"vector-effect":"non-scaling-stroke"},cl);
+    T.plan.forEach((p,i)=>{ if(p.inn) svg("rect",{x:X(i)-.8,y:padT-4,width:1.6,height:6,fill:"var(--pit)"},cl); });
+    const bi=T.bestIdx[T.n-1]; svg("circle",{cx:X(bi),cy:Y(T.laps[bi]),r:2.6,fill:"var(--best)"},cl);
+    const l1=svg("text",{x:padL+2,y:H-padB-2},cl); l1.textContent=fmtLap(lo/.985);
+    const l2=svg("text",{x:padL+2,y:padT+8},cl); l2.textContent="≥ "+fmtLap(hi);
+    App.curLap=svg("line",{y1:0,y2:H,stroke:"#fff","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:.8},cl);
+    const maxP=M.teams.filter(x=>!x.dns).length, PY=p=>padT+(H-padT-padB)*((p-1)/Math.max(1,maxP-1));
+    svg("path",{d:"M"+pos.map((p,i)=>`${X(i).toFixed(1)},${PY(p).toFixed(1)}`).join("L"),fill:"none",stroke:"#fff","stroke-width":1.3,"vector-effect":"non-scaling-stroke"},cp);
+    const p1=svg("text",{x:padL+2,y:padT+8},cp); p1.textContent="P1";
+    const p2=svg("text",{x:padL+2,y:H-padB-2},cp); p2.textContent="P"+maxP;
+    App.curPos=svg("line",{y1:0,y2:H,stroke:"#fff","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:.8},cp);
+    App.chartX=X;
+  } else { App.curLap=App.curPos=null; }
+  App.detailK=-1;
+}
+function renderDetail(st,t){
+  const d=$("detail"), open=!!App.sel; if(d.classList.contains("open")!==open) d.classList.toggle("open",open); if(!open) return;
+  const s=st.find(x=>x.T.no===App.sel); if(!s) return; const T=s.T;
+  $("dStar").setAttribute("aria-pressed",App.follow.has(T.no));
+  let pitMs=0,stops=0; for(let i=0;i<Math.min(s.k+1,T.n);i++){ const p=T.plan[i]; if(i<s.k){ pitMs+=p.S+p.W; if(p.inn) stops++; } }
+  const cleanDone=T.laps.filter((_,i)=>i<s.k&&T.clean[i]);
+  const so=statusOf(s,t);
+  const cells=[["Pozice",T.dns?"–":"P"+s.pos],["Kola",T.dns?"–":s.laps+(T.adjLaps&&s.k>=T.adjIdx?" ("+String(T.adjLaps).replace("-","−")+" pen.)":"")],["Stav",so.txt||"na trati"],
+    ["Nejlepší kolo",s.best!=null?fmtLap(s.best)+" · k. "+s.bestLapNo:"–"],["Poslední kolo",s.last!=null?fmtLap(s.last):"–"],["Medián čistých kol",cleanDone.length?fmtLap(median(cleanDone)):"–"],
+    ["Na předchozího",s.pos===1?"lídr":gapTxt(s.gap)||"–"],["Na lídra",s.pos===1?"–":gapTxt(s.gapLead)||"–"],["Zastávky",stops+"× · stání "+fmtDur(pitMs)]];
+  const html=cells.map(c=>`<div><small>${c[0]}</small><b>${esc(c[1])}</b></div>`).join("");
+  const ds=$("dStats"); if(ds.dataset.h!==html){ ds.dataset.h=html; ds.innerHTML=html; }
+  if(App.detailK!==s.k){
+    App.detailK=s.k; const rows=$("dLaps").children;
+    for(const r of rows){ if(!r.dataset.i) continue; const i=+r.dataset.i; r.className=i>=s.k?(i===s.k?"cur future":"future"):""; }
+    const cur=$("dLaps").querySelector(`tr[data-i="${Math.min(s.k,T.n-1)}"]`);
+    if(cur&&cur.dataset.i){ const box=cur.closest(".d-laps"), top=Math.max(0,cur.offsetTop-box.clientHeight/2); if(App.jumped||!App.playing||Math.abs(box.scrollTop-top)>box.clientHeight/3) box.scrollTop=top; }
+    if(App.curLap&&T.n>1){ const x=App.chartX(Math.min(Math.max(s.k-1,0),T.n-1)); for(const l of [App.curLap,App.curPos]){ l.setAttribute("x1",x); l.setAttribute("x2",x); } }
+  }
+}
+
+function renderAll(force){
+  const M=App.model; if(!M) return; const t=App.t, st=M.standings(t); App.st=st;
+  const now=performance.now();
+  renderMap(st);
+  if(force||now-App.lastBoard>90){ App.lastBoard=now; renderBoard(st,t,force); renderHud(st,t); renderWatch(st,t); renderDetail(st,t); App.jumped=false; }
+}
+
+/* ---------- transport ---------- */
+function setPlaying(p){ App.playing=p; const b=$("play"); b.textContent=p?"❚❚":"▶"; b.setAttribute("aria-label",p?"Pozastavit":"Přehrát"); App.lastTs=null; }
+function seekTo(t){ App.t=Math.min(Math.max(0,t),App.model.end); App.jumped=true; renderAll(true); }
+function tick(ts){
+  if(App.playing){ const dt=App.lastTs==null?0:Math.min(100,ts-App.lastTs); App.lastTs=ts; App.t+=dt*App.speed; if(App.t>=App.model.end){ App.t=App.model.end; setPlaying(false); } renderAll(false); }
+  requestAnimationFrame(tick);
+}
+function buildSpeeds(){ const box=$("speeds"); box.innerHTML=""; for(const s of SPEEDS){ const b=document.createElement("button"); b.type="button"; b.textContent=s+"×"; b.setAttribute("aria-pressed",s===App.speed); b.addEventListener("click",()=>{ App.speed=s; store.set("rr.speed",s); buildSpeeds(); }); box.appendChild(b); } }
+
+/* ---------- wiring ---------- */
+$("play").addEventListener("click",()=>{ if(!App.playing&&App.t>=App.model.end) App.t=0; setPlaying(!App.playing); renderAll(true); });
+$("seek").addEventListener("input",e=>{ App.dragging=true; seekTo(+e.target.value*1000); });
+$("seek").addEventListener("change",()=>{ App.dragging=false; });
+$("fAll").addEventListener("click",()=>{ App.onlyFol=false; $("fAll").setAttribute("aria-pressed",true); $("fFol").setAttribute("aria-pressed",false); renderAll(true); });
+$("fFol").addEventListener("click",()=>{ App.onlyFol=true; $("fAll").setAttribute("aria-pressed",false); $("fFol").setAttribute("aria-pressed",true); renderAll(true); });
+$("gapMode").addEventListener("click",()=>{ App.gapMode=App.gapMode==="int"?"lead":"int"; store.set("rr.gap",App.gapMode); $("gapMode").textContent=App.gapMode==="int"?"Na předch. ⇄":"Na prvního ⇄"; renderAll(true); });
+$("dClose").addEventListener("click",()=>{ App.sel=null; renderAll(true); });
+$("dStar").addEventListener("click",()=>{ if(App.sel) toggleFollow(App.sel); });
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,button,.row")&&e.key===" ") return;
+  if(e.key===" "){ e.preventDefault(); $("play").click(); }
+  else if(e.key==="ArrowRight"&&!e.target.matches("input")){ seekTo(App.t+(e.shiftKey?600000:60000)); }
+  else if(e.key==="ArrowLeft"&&!e.target.matches("input")){ seekTo(App.t-(e.shiftKey?600000:60000)); }
+  else if(e.key==="Escape"&&App.sel){ App.sel=null; renderAll(true); }
+});
+$("btnLoad").addEventListener("click",()=>{ $("dlgErr").textContent=""; $("file").value=""; $("dlg").showModal(); });
+$("dlgClose").addEventListener("click",()=>$("dlg").close());
+$("file").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ const race=Sources.fromAny(JSON.parse(await f.text())); if(!race.teams.some(T=>T.laps&&T.laps.length)) throw new Error("Soubor neobsahuje žádná kola."); setPlaying(false); App.setRace(race); $("dlg").close(); }
+  catch(err){ $("dlgErr").textContent="Soubor se nepodařilo načíst: "+err.message; }
+});
+
+initSplit(); initZoom();
+App.gapMode=store.get("rr.gap","int")==="lead"?"lead":"int"; $("gapMode").textContent=App.gapMode==="int"?"Na předch. ⇄":"Na prvního ⇄";
+App.speed=store.get("rr.speed",60); if(!SPEEDS.includes(App.speed)) App.speed=60;
+buildSpeeds();
+
+/* ---------- boot: one engine, any race ----------
+   Standalone file: race and track are embedded in the two JSON script tags.
+   Hosted: races/index.json lists the races; each entry points to a race file and a track file. */
+function showTrack(tr){
+  track=buildTrack(tr); App.view=null;
+  const sp=track.speedKmh; $("spLo").textContent=Math.min(...sp)+" km/h"; $("spHi").textContent=Math.max(...sp)+" km/h";
+  $("note").textContent="Průjezdy cílem a pořadí jsou z měření. Poloha uvnitř kola je dopočítaná z rychlostního profilu okruhu, stejného pro všechny týmy.";
+}
+async function getJson(url){ const r=await fetch(url,{cache:"no-cache"}); if(!r.ok) throw new Error(url+" ("+r.status+")"); return r.json(); }
+async function loadRace(id){
+  const e=App.catalog.find(r=>r.id===id)||App.catalog[0];
+  const [raw,tr]=await Promise.all([getJson(e.file),getJson(e.trackFile||("tracks/"+(e.track||"most")+".json"))]);
+  const race=Sources.fromAny(raw);
+  if(e.title) race.event=e.title; if(e.session) race.session=e.session; if(e.date) race.date=e.date; if(e.startTimeOfDay) race.startTimeOfDay=e.startTimeOfDay;
+  if(e.flags) race.flags=e.flags;
+  if(e.lapAdjustReason) race.teams.forEach(T=>{ if(T.lapAdjust&&!T.lapAdjust.reason) T.lapAdjust.reason=e.lapAdjustReason; });
+  if(e.follow) race.follow=e.follow;
+  App.raceId=e.id; setPlaying(false); showTrack(tr); App.setRace(race);
+  const pick=$("racePick"); pick.hidden=App.catalog.length<2; pick.innerHTML=App.catalog.map(r=>`<option value="${esc(r.id)}"${r.id===e.id?" selected":""}>${esc((r.date?r.date+" · ":"")+(r.title||r.id))}</option>`).join("");
+}
+async function boot(){
+  const emb=$("race-data").textContent.trim();
+  const hashT=/^#t(\d+)$/.exec(location.hash||"");
+  try{
+    if(emb[0]==="{"){ showTrack(JSON.parse($("track-data").textContent)); App.setRace(Sources.fromAny(JSON.parse(emb))); }
+    else {
+      const idx=await getJson("races/index.json"); App.catalog=idx.races||[];
+      if(!App.catalog.length) throw new Error("races/index.json neobsahuje žádný závod");
+      await loadRace(new URLSearchParams(location.search).get("race")||idx.default||App.catalog[0].id);
+    }
+  }catch(err){ const d=document.createElement("div"); d.className="booterr"; d.textContent="Závod se nepodařilo načíst: "+err.message; document.body.appendChild(d); return; }
+  if(hashT) seekTo(+hashT[1]*1000); else if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
+  requestAnimationFrame(tick);
+}
+$("racePick").addEventListener("change",async e=>{ try{ history.replaceState(null,"","?race="+encodeURIComponent(e.target.value)); }catch(_){} try{ await loadRace(e.target.value); setPlaying(true); }catch(err){ $("note").textContent="Závod se nepodařilo načíst: "+err.message; } });
+boot();
+window.RaceReplay={App,Sources,buildModel,buildTrack};
+</script>
+</body>
+</html>

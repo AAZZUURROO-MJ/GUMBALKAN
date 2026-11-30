@@ -1,0 +1,12 @@
+{
+  "default": "gumbalkan-6h-most-2026-11-29",
+  "races": [
+    {
+      "id": "gumbalkan-6h-most-2026-11-29",
+      "title": "GUMBALKAN GRAND PRIX 6H LE MOST",
+      "date": "2026-11-29",
+      "track": "most",
+      "file": "races/gumbalkan-6h-most-2026-11-29.json"
+    }
+  ]
+}
