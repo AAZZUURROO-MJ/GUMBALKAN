@@ -94,14 +94,14 @@ Všechno ostatní si přehrávač dopočítá: časy průjezdů cílem, pořadí
 ## Co je změřené a co dopočítané
 
 - **Změřené:** časy kol, průjezdy cílem, průjezdy boxovou uličkou, konečné pořadí. Pořadí, počty kol i nejlepší kola přehrávače sedí s výsledkovou listinou.
-- **Dopočítané:** poloha auta uvnitř kola. Počítá se z rychlostního profilu okruhu, který je stejný pro všechny týmy a jen se roztahuje podle času kola. Profil Mostu je průměr dvou naměřených kol.
+- **Dopočítané:** poloha auta uvnitř kola. Počítá se z rychlostního profilu okruhu, který je stejný pro všechny týmy a jen se roztahuje podle času kola. Profily Mostu i Brna jsou průměr dvou naměřených kol.
 - **Odhad:** žluté fáze (když většina pole jede výrazně pomaleji) a místo, kde auto stojí při zastávce, kterou měření v boxech nezachytilo.
 
 U závodů v Brně jsou navíc odvozené:
 
 - **Zastávky v boxech.** PDF je neoznačuje, berou se z časů kol (kolo o více než 60 s delší, než odpovídá tempu týmu a zbytku pole).
 - **Okamžik penalizace.** Výsledky uvádějí jen odečtená kola, ne kdy. Penalizace je umístěná za nejdelší kolo týmu.
-- **Rychlostní profil Brna.** Je vypočtený z tvaru trati simulací kola, nastavenou podle naměřeného profilu Mostu. Nepočítá s převýšením.
+- **Rychlostní profil Brna.** Je průměr dvou kol naměřených GPS loggery (2:49,8 a 2:36,2), odečtený z grafu zveřejněného na fóru jdm-meeting.cz a zarovnaný na trať podle bočního přetížení.
 - **Poloha cílové čáry v Brně.** Je přibližná, asi ve třetině cílové rovinky.
 
 ## Jiný okruh

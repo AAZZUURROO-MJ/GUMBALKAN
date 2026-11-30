@@ -154,7 +154,7 @@ def main():
         if pen:
             n=max(1,round(pen/15)); order=sorted(sorted(range(len(L)),key=lambda i:-L[i])[:n])
             per=[-15]*n; per[-1]-=(pen-15*n)
-            reason='Penalizace 15 kol' if pen%15==0 else 'Penalizace 15 kol a korekce časomíry o %+d kolo'%(15*n-pen)
+            reason='Penalizace za výměnu auta' if pen%15==0 else 'Penalizace za výměnu auta (15 kol) a korekce časomíry o %+d kolo'%(15*n-pen)
             t['lapAdjust']=[{'afterRecord':max(i+1,min(len(L),15*(j+1)+1)),'laps':p,'reason':reason,'timeEstimated':True} for j,(i,p) in enumerate(zip(order,per))]
         if r['total']<win-900000: t['retired']=True
         teams.append(t)
