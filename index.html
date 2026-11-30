@@ -338,6 +338,7 @@ function fmtLap(ms){ if(ms==null||!isFinite(ms)) return "–"; const neg=ms<0; m
 function fmtClock(ms){ ms=Math.max(0,Math.floor(ms/1000)); return Math.floor(ms/3600)+":"+pad(Math.floor(ms%3600/60))+":"+pad(ms%60); }
 function fmtDur(ms){ const s=Math.max(0,Math.floor(ms/1000)); return (s>=3600?Math.floor(s/3600)+":"+pad(Math.floor(s%3600/60)):Math.floor(s/60))+":"+pad(s%60); }
 function fmtGap(ms){ if(ms==null) return ""; if(ms<60000) return "+"+(ms/1000).toFixed(3); const m=Math.floor(ms/60000); return "+"+m+":"+pad(Math.floor(ms%60000/1000))+"."+Math.floor(ms%1000/100); }
+const fmtAdj=n=>(n>0?"+":"−")+Math.abs(n);
 function lapsWord(n){ return n===1?"kolo":(n<5?"kola":"kol"); }
 function parseTime(s){ if(s==null||s==="") return NaN; s=String(s).trim(); const neg=s[0]==="-"; if(neg) s=s.slice(1); if(!/^[\d:.]+$/.test(s)) return NaN; let v=0; for(const p of s.split(":")) v=v*60+Number(p); v=Math.round(v*1000); return neg?-v:v; }
 const median=a=>{ if(!a.length) return NaN; const b=[...a].sort((x,y)=>x-y), m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; };
@@ -403,14 +404,17 @@ function buildTrack(tr){
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
   // flags given with the race (confirmed) – detection below only fills in what is not given
+  const guessStops=!race.pitsGiven; // a source that lists its pit stops is not second-guessed
   const given=(race.flags||[]).map(f=>({kind:f.kind==="red"?"r":f.kind==="yellow"?"y":String(f.kind||"y")[0],a:f.from,b:f.to,note:f.note||"",known:true})).filter(w=>w.b>w.a);
   const teams=race.teams.map((src,idx)=>{
     const T={idx,no:String(src.no),name:src.name,cls:String(src.cls||""),src,laps:src.laps||[],off:src.startOffset||0,pitStart:!!src.pitStart,grid:src.grid||null};
     const n=T.laps.length; T.n=n; T.dns=n===0;
     T.pit=new Array(n).fill(false); (src.pitIn||[]).forEach(i=>{ if(i<n) T.pit[i]=true; });
     T.c=new Array(n); let acc=T.off; for(let i=0;i<n;i++){ acc+=T.laps[i]; T.c[i]=acc; }
-    T.adjIdx=src.lapAdjust?src.lapAdjust.afterRecord:Infinity; T.adjLaps=src.lapAdjust?src.lapAdjust.laps:0;
-    T.classified=/^\d+$/.test(T.cls); T.lateStart=!T.dns&&(T.pitStart||T.off>LATE_START_MS);
+    // lap-count adjustments (penalties, timekeeper corrections): one or several, each taking effect after a given crossing
+    T.adj=(src.lapAdjust?(Array.isArray(src.lapAdjust)?src.lapAdjust:[src.lapAdjust]):[]).map(a=>({idx:a.afterRecord,laps:a.laps,reason:a.reason||"Úprava počtu kol",est:!!a.timeEstimated})).sort((x,y)=>x.idx-y.idx);
+    T.adjAt=k=>{ let v=0; for(const a of T.adj) if(k>=a.idx) v+=a.laps; return v; };
+    T.classified=/^\d+$/.test(T.cls)&&!src.retired; T.lateStart=!T.dns&&(T.pitStart||T.off>LATE_START_MS);
     // reference pace: rolling median of clean laps
     const rough=median(T.laps.filter((_,i)=>i>0&&!T.pit[i]&&!T.pit[i-1]))||135000;
     const clean=T.laps.map((L,i)=>i>0&&!T.pit[i]&&!T.pit[i-1]&&L<rough*1.2);
@@ -434,7 +438,7 @@ function buildModel(race,track){
         const D=Math.max(1000,Math.min(L-4000,Math.max(R,red.a-a0+45000))), fq=.985-slot*.05;
         T.plan[i]={hold:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-4000,fq,tf0:0,tf1:track.tfOf(fq),entryT:D}; prevIn=false; continue;
       }
-      if(!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
+      if(guessStops&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
       let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
       const tf0=out?track.tfOf(track.exit):0, tf1=inn?track.tfOf(track.entry):1, Rt=R*(tf1-tf0);
       if(L-Tpx-Tpe<.5*Rt){ const k=Math.max(0,L-.5*Rt)/Math.max(1,Tpx+Tpe); Tpx*=k; Tpe*=k; }
@@ -450,12 +454,13 @@ function buildModel(race,track){
   const byNo=new Map(teams.map(T=>[T.no,T]));
   const started=teams.filter(T=>!T.dns);
   const end=Math.max(...started.map(T=>T.c[T.n-1]),60000);
-  const leaderEnd=Math.min(...started.filter(T=>T.classified).map(T=>T.c[T.n-1]).concat(end))||end;
+  const winner=started.find(T=>T.cls==="1");
+  const leaderEnd=winner?winner.c[winner.n-1]:(Math.min(...started.filter(T=>T.classified).map(T=>T.c[T.n-1]).concat(end))||end);
 
   const countAt=(T,t)=>{ const c=T.c; let lo=0,hi=T.n; while(lo<hi){ const m=(lo+hi)>>1; if(c[m]<=t) lo=m+1; else hi=m; } return lo; };
-  const credited=(T,k)=>k+(k>=T.adjIdx?T.adjLaps:0);
+  const credited=(T,k)=>k+T.adjAt(k);
   // time at which team reached credited lap count n (using its current numbering)
-  const timeAtCredited=(T,n,k)=>{ if(n<=0) return T.off; let i=n-(k>=T.adjIdx?T.adjLaps:0); i=Math.min(Math.max(i,1),T.n); return T.c[i-1]; };
+  const timeAtCredited=(T,n,k)=>{ if(n<=0) return T.off; let i=n-T.adjAt(k); i=Math.min(Math.max(i,1),T.n); return T.c[i-1]; };
 
   function stateOf(T,t){
     const s={T,k:0,laps:0,mode:"dns",f:0,q:0,pitSince:null,assumed:false,last:null,best:null,bestLapNo:null,lastCross:null,pb:false};
@@ -591,7 +596,7 @@ function buildRows(){
   const rows=$("rows"); rows.innerHTML=""; App.rowEls.clear();
   for(const T of App.model.teams){
     const r=document.createElement("div"); r.className="row"; r.tabIndex=0; r.dataset.no=T.no; r.setAttribute("role","button");
-    r.innerHTML=`<span class="pos"></span><span class="chg"></span><span class="badge" style="background:${T.color.bg};color:${T.color.fg}">${esc(T.no)}</span><span class="namebox"><span class="name">${esc(T.name)}<span class="pen" hidden>${T.adjLaps?esc(String(T.adjLaps).replace("-","−"))+" kol":""}</span></span><button type="button" class="star" aria-pressed="false" aria-label="Sledovat ${esc(T.name)}">★</button></span><span class="lapchip laps c-laps"></span><span class="st"></span><span class="t gap"></span><span class="t last c-last"></span><span class="t best c-best"></span>`;
+    r.innerHTML=`<span class="pos"></span><span class="chg"></span><span class="badge" style="background:${T.color.bg};color:${T.color.fg}">${esc(T.no)}</span><span class="namebox"><span class="name">${esc(T.name)}<span class="pen" hidden></span></span><button type="button" class="star" aria-pressed="false" aria-label="Sledovat ${esc(T.name)}">★</button></span><span class="lapchip laps c-laps"></span><span class="st"></span><span class="t gap"></span><span class="t last c-last"></span><span class="t best c-best"></span>`;
     const q=s=>r.querySelector(s);
     const el={r,pen:q(".pen"),star:q(".star"),pos:q(".pos"),chg:q(".chg"),laps:q(".laps"),best:q(".best"),last:q(".last"),gap:q(".gap"),st:q(".st"),cache:{}};
     el.star.addEventListener("click",e=>{ e.stopPropagation(); toggleFollow(T.no); });
@@ -619,7 +624,7 @@ function buildMap(){
   for(let i=-2;i<2;i++) for(let j=0;j<2;j++) svg("rect",{x:-2+j*2,y:i*4+(j?2:0),width:2,height:2,fill:"#fff",transform:`translate(${a[0]},${a[1]}) rotate(${ang*180/Math.PI})`},m);
   for(let i=-2;i<2;i++) for(let j=0;j<2;j++) svg("rect",{x:-2+j*2,y:i*4+(j?0:2),width:2,height:2,fill:"#111",transform:`translate(${a[0]},${a[1]}) rotate(${ang*180/Math.PI})`},m);
   const c=track.at(.03); svg("path",{d:"M-7,-5L5,0L-7,5Z",fill:"#fff",opacity:.75,transform:`translate(${c[0]+nx*-22},${c[1]+ny*-22}) rotate(${Math.atan2(track.at(.034)[1]-c[1],track.at(.034)[0]-c[0])*180/Math.PI})`},m);
-  const t1=svg("text",{x:a[0]-30,y:a[1]+30,class:"maplbl"},m); t1.textContent="Start / cíl";
+  const t1=svg("text",{x:a[0]-30,y:a[1]+30,class:"maplbl"},m); t1.textContent=track.startFinishApprox?"Start / cíl (přibližně)":"Start / cíl";
   const pm=track.pit(.5); const t2=svg("text",{x:pm[0]-14,y:pm[1]-16,class:"maplbl"},m); t2.textContent="Boxy";
   App.carLayer=svg("g",{},m);
   for(const T of App.model.teams){
@@ -724,7 +729,7 @@ function renderBoard(st,t,force){
     setTxt(el.pos,c,"pos",T.dns?"–":String(s.pos));
     setTxt(el.chg,c,"chg",chTxt); setCls(el.chg,c,"chgc",chCls);
     setTxt(el.laps,c,"laps",T.dns?"":String(s.laps));
-    const pen=T.adjLaps!==0&&s.k>=T.adjIdx; if(c.pen!==pen){ c.pen=pen; el.pen.hidden=!pen; el.r.title=pen?(T.src.lapAdjust.reason||"Úprava počtu kol")+": "+String(T.adjLaps).replace("-","−")+" kol":""; }
+    const pen=T.adjAt(s.k); if(c.pen!==pen){ c.pen=pen; el.pen.hidden=!pen; el.pen.textContent=pen?fmtAdj(pen)+" kol":""; el.r.title=pen?T.adj.filter(a=>s.k>=a.idx).map(a=>a.reason+": "+fmtAdj(a.laps)+" kol").join("; "):""; }
     // a new personal best is marked for a few seconds: green for the team's own best, purple when it is also the best of the race
     if(c.bestNo!==undefined&&s.bestLapNo!==c.bestNo&&s.bestLapNo!=null&&!App.jumped&&s.k>1) App.pbNew.set(T.no,now+9000);
     c.bestNo=s.bestLapNo;
@@ -794,7 +799,7 @@ function buildDetail(){
   const pos=M.posAfter(T), best=T.n?T.laps[T.bestIdx[T.n-1]]:null, tb=$("dLaps"); let html="";
   for(let i=0;i<T.n;i++){
     const p=T.plan[i], flag=p.wait?'<span class="pt">start z boxů</span> ':(p.inn?`<span class="pt">${p.assumed?"STOP":"PIT"}</span> `:"")+(p.out&&!p.wait&&i>0?'<span class="pt">výjezd</span> ':"");
-    if(i===T.adjIdx&&T.adjLaps) html+=`<tr class="pen"><td colspan="5">${esc(T.src.lapAdjust.reason||"Úprava počtu kol")} · ${String(T.adjLaps).replace("-","−")} kol · dál se počítá od kola ${i+1+T.adjLaps}</td></tr>`;
+    for(const a of T.adj) if(a.idx===i) html+=`<tr class="pen"><td colspan="5">${esc(a.reason)} · ${fmtAdj(a.laps)} kol${a.est?" · okamžik je odhad":""}</td></tr>`;
     const hold=p.hold?'<span class="pt" style="color:#ff6b7c">červená</span> ':"";
     html+=`<tr data-i="${i}"><td>${i+1} ${flag}${hold}</td><td>${fmtLap(T.laps[i])}</td><td>${T.laps[i]===best?"":"+"+((T.laps[i]-best)/1000).toFixed(3)}</td><td>${pos[i]}</td><td>${fmtClock(T.c[i])}</td></tr>`;
   }
@@ -829,7 +834,7 @@ function renderDetail(st,t){
   let pitMs=0,stops=0; for(let i=0;i<Math.min(s.k+1,T.n);i++){ const p=T.plan[i]; if(i<s.k){ pitMs+=p.S+p.W; if(p.inn) stops++; } }
   const cleanDone=T.laps.filter((_,i)=>i<s.k&&T.clean[i]);
   const so=statusOf(s,t);
-  const cells=[["Pozice",T.dns?"–":"P"+s.pos],["Kola",T.dns?"–":s.laps+(T.adjLaps&&s.k>=T.adjIdx?" ("+String(T.adjLaps).replace("-","−")+" pen.)":"")],["Stav",so.txt||"na trati"],
+  const cells=[["Pozice",T.dns?"–":"P"+s.pos],["Kola",T.dns?"–":s.laps+(T.adjAt(s.k)?" ("+fmtAdj(T.adjAt(s.k))+")":"")],["Stav",so.txt||"na trati"],
     ["Nejlepší kolo",s.best!=null?fmtLap(s.best)+" · k. "+s.bestLapNo:"–"],["Poslední kolo",s.last!=null?fmtLap(s.last):"–"],["Medián čistých kol",cleanDone.length?fmtLap(median(cleanDone)):"–"],
     ["Na předchozího",s.pos===1?"lídr":gapTxt(s.gap)||"–"],["Na lídra",s.pos===1?"–":gapTxt(s.gapLead)||"–"],["Zastávky",stops+"× · stání "+fmtDur(pitMs)]];
   const html=cells.map(c=>`<div><small>${c[0]}</small><b>${esc(c[1])}</b></div>`).join("");
@@ -903,7 +908,7 @@ async function loadRace(id){
   const race=Sources.fromAny(raw);
   if(e.title) race.event=e.title; if(e.session) race.session=e.session; if(e.date) race.date=e.date; if(e.startTimeOfDay) race.startTimeOfDay=e.startTimeOfDay;
   if(e.flags) race.flags=e.flags;
-  if(e.lapAdjustReason) race.teams.forEach(T=>{ if(T.lapAdjust&&!T.lapAdjust.reason) T.lapAdjust.reason=e.lapAdjustReason; });
+  if(e.lapAdjustReason) race.teams.forEach(T=>{ for(const a of [].concat(T.lapAdjust||[])) if(!a.reason) a.reason=e.lapAdjustReason; });
   if(e.follow) race.follow=e.follow;
   App.raceId=e.id; setPlaying(false); showTrack(tr); App.setRace(race);
   const pick=$("racePick"); pick.hidden=App.catalog.length<2; pick.innerHTML=App.catalog.map(r=>`<option value="${esc(r.id)}"${r.id===e.id?" selected":""}>${esc((r.date?r.date+" · ":"")+(r.title||r.id))}</option>`).join("");

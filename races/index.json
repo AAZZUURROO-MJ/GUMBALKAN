@@ -7,6 +7,20 @@
       "date": "2026-11-29",
       "track": "most",
       "file": "races/gumbalkan-6h-most-2026-11-29.json"
+    },
+    {
+      "id": "gumbalkan-7h-brno-2026-10-25",
+      "title": "GUMBALKAN 7H LE BRNO – NEDĚLE",
+      "date": "2026-10-25",
+      "track": "brno",
+      "file": "races/gumbalkan-7h-brno-2026-10-25.json"
+    },
+    {
+      "id": "gumbalkan-7h-brno-2026-10-24",
+      "title": "GUMBALKAN 7H LE BRNO – SOBOTA",
+      "date": "2026-10-24",
+      "track": "brno",
+      "file": "races/gumbalkan-7h-brno-2026-10-24.json"
     }
   ]
 }

@@ -1,8 +1,18 @@
-# GUMBALKAN – přehrávač závodu
+# GUMBALKAN – přehrávač závodů
 
-Interaktivní záznam vytrvalostního závodu: průběžné pořadí, mapa okruhu s polohou všech týmů, zastávky v boxech, vlajky a detail každého týmu se všemi koly.
+Interaktivní záznam vytrvalostních závodů: průběžné pořadí, mapa okruhu s polohou všech týmů, zastávky v boxech, vlajky a detail každého týmu se všemi koly.
 
 **Živě:** https://aazzuurroo-mj.github.io/GUMBALKAN/
+
+## Závody
+
+| Závod | Datum | Okruh | Zdroj dat |
+|---|---|---|---|
+| GUMBALKAN GRAND PRIX 6H LE MOST | 29. 11. 2026 | Autodrom Most | Speedhive live timing |
+| GUMBALKAN 7H LE BRNO – neděle | 25. 10. 2026 | Automotodrom Brno | PDF časomíry casomeric.cz |
+| GUMBALKAN 7H LE BRNO – sobota | 24. 10. 2026 | Automotodrom Brno | PDF časomíry casomeric.cz |
+
+Závod se přepíná v hlavičce přehrávače, nebo odkazem `?race=<id>`.
 
 ## Co je v repozitáři
 
@@ -13,6 +23,7 @@ Interaktivní záznam vytrvalostního závodu: průběžné pořadí, mapa okruh
 | `races/*.json` | Data jednotlivých závodů. |
 | `tracks/*.json` | Okruhy: středová čára, boxová ulička, rychlostní profil. |
 | `tools/speedhive-download.js` | Stažení závodu ze Speedhive live timingu z konzole prohlížeče. |
+| `tools/casomeric-pdf.py` | Převod PDF výsledků časomíry casomeric.cz na data závodu. |
 | `tools/build-standalone.py` | Složení přehrávače a jednoho závodu do jediného souboru. |
 
 ## Jak přidat další závod
@@ -41,6 +52,16 @@ Povinné jsou `id`, `file` a `track`. Ostatní je volitelné:
 - `follow` – startovní čísla týmů, které jsou sledované hned po otevření.
 - `default` na začátku souboru určuje, který závod se otevře jako první.
 
+### Závod z PDF časomíry casomeric.cz
+
+Když jsou k dispozici jen PDF (výsledková listina a „průjezdy podle čísel“ s časy kol):
+
+```
+python3 tools/casomeric-pdf.py zavod.pdf zavod_casy.pdf races/muj-zavod.json --title "NÁZEV ZÁVODU"
+```
+
+Skript data ověří proti výsledkové listině a skončí chybou, pokud něco nesedí. Názvy týmů, které se ve výsledcích zalomily na dva řádky, se opraví přepínačem `--name 22="Celý název"`.
+
 Přehrávač umí dva formáty dat: surový export ze Speedhive (to, co stáhne skript) a vlastní `race-replay/1`. Konkrétní závod jde otevřít odkazem `?race=<id>`.
 
 ## Formát `race-replay/1`
@@ -64,6 +85,9 @@ Přehrávač umí dva formáty dat: surový export ze Speedhive (to, co stáhne 
 - `startOffset` – čas od startu závodu do prvního průjezdu cílem (před prvním měřeným kolem).
 - `pitIn` – indexy kol (od nuly), která skončila průjezdem boxovou uličkou.
 - `cls` – konečná klasifikace: číslo, `DNF` nebo `DNS`.
+- `lapAdjust` – úprava počtu kol platná od daného průjezdu. Může to být jeden záznam, nebo seznam (víc penalizací). `timeEstimated: true` značí, že okamžik není z měření.
+- `retired` – tým je klasifikovaný, ale závod nedokončil.
+- `pitsGiven` (u závodu) – zastávky jsou vyjmenované v datech a přehrávač je sám nedohaduje.
 
 Všechno ostatní si přehrávač dopočítá: časy průjezdů cílem, pořadí v každém okamžiku, odstupy, nejlepší kola a stání v boxech.
 
@@ -72,6 +96,13 @@ Všechno ostatní si přehrávač dopočítá: časy průjezdů cílem, pořadí
 - **Změřené:** časy kol, průjezdy cílem, průjezdy boxovou uličkou, konečné pořadí. Pořadí, počty kol i nejlepší kola přehrávače sedí s výsledkovou listinou.
 - **Dopočítané:** poloha auta uvnitř kola. Počítá se z rychlostního profilu okruhu, který je stejný pro všechny týmy a jen se roztahuje podle času kola. Profil Mostu je průměr dvou naměřených kol.
 - **Odhad:** žluté fáze (když většina pole jede výrazně pomaleji) a místo, kde auto stojí při zastávce, kterou měření v boxech nezachytilo.
+
+U závodů v Brně jsou navíc odvozené:
+
+- **Zastávky v boxech.** PDF je neoznačuje, berou se z časů kol (kolo o více než 60 s delší, než odpovídá tempu týmu a zbytku pole).
+- **Okamžik penalizace.** Výsledky uvádějí jen odečtená kola, ne kdy. Penalizace je umístěná za nejdelší kolo týmu.
+- **Rychlostní profil Brna.** Je vypočtený z tvaru trati simulací kola, nastavenou podle naměřeného profilu Mostu. Nepočítá s převýšením.
+- **Poloha cílové čáry v Brně.** Je přibližná, asi ve třetině cílové rovinky.
 
 ## Jiný okruh
 
@@ -87,4 +118,4 @@ Výsledný soubor funguje po otevření dvojklikem, bez serveru. Písma si stahu
 
 ## Zdroj dat
 
-Časy kol pocházejí z veřejného live timingu MYLAPS Speedhive. Mapa okruhu vychází z SVG nákresu Autodromu Most.
+Časy kol z Mostu pocházejí z veřejného live timingu MYLAPS Speedhive, časy z Brna z výsledků časomíry casomeric.cz. Mapa Mostu vychází z SVG nákresu okruhu. Mapa Brna vychází z dat OpenStreetMap, © přispěvatelé OpenStreetMap, licence ODbL.
