@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--text);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:14px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:14px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
@@ -95,8 +95,8 @@ body.resizing .row{transition:none}
 /* the table drops its least important columns as its pane gets narrower */
 @container board (max-width:700px){ .cols,.row{grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 92px 96px 74px} .c-best{display:none} .board-tools .hint{display:none} }
 @container board (max-width:600px){ .cols,.row{grid-template-columns:30px 18px 32px minmax(80px,1fr) 42px 92px 96px} .c-last{display:none} }
-@container board (max-width:500px){ .cols,.row{grid-template-columns:28px 16px 30px minmax(70px,1fr) 38px 84px 84px;column-gap:4px} }
-@container board (max-width:400px){ .cols,.row{grid-template-columns:26px 14px 28px minmax(60px,1fr) 84px 80px} .c-laps{display:none} .star{display:none} }
+@container board (max-width:500px){ .cols,.row{grid-template-columns:28px 16px 30px minmax(70px,1fr) 38px 80px 90px;column-gap:4px} .cols button{letter-spacing:.03em} }
+@container board (max-width:400px){ .cols,.row{grid-template-columns:26px 14px 28px minmax(60px,1fr) 78px 90px} .c-laps{display:none} .star{display:none} }
 .cols{font-family:var(--f-display);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);height:28px;border-bottom:1px solid var(--line);background:var(--panel)}
 .cols span.r,.row .r{text-align:right}
 .scroll{overflow:auto;min-height:0;position:relative}
@@ -175,7 +175,7 @@ svg.map.pan{cursor:grabbing}
 .tile{background:rgba(20,22,29,.82);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:150px}
 .tile small{display:block;font-family:var(--f-display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .tile b{font-family:var(--f-num);font-size:14px;font-weight:700}
-.tile span{font-family:var(--f-display);font-size:12.5px;font-weight:600;color:var(--dim);margin-left:6px}
+.tile>span{font-family:var(--f-display);font-size:12.5px;font-weight:600;color:var(--dim);margin-left:6px}
 .note{position:absolute;right:16px;top:14px;max-width:250px;color:var(--faint);font-size:11.5px;line-height:1.35;text-align:right;pointer-events:none}
 
 .watch{border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;overflow-x:auto;min-height:92px;align-items:stretch}
@@ -242,13 +242,48 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog .btn{padding:7px 14px;border-radius:4px;background:var(--panel-3);font-weight:600}
 dialog .btn.primary{background:#fff;color:#111}
 
+.ico,.speedsel,small .s{display:none}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px){
-  .bar{grid-template-columns:auto 1fr auto}
-  .scrub{grid-column:1/-1;order:3}
+  /* header: two slim rows – race + icon buttons, then flag + clocks */
+  .top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:5px 6px;padding:6px 10px;min-height:0;align-items:center}
+  .top .sp,.top .tool .lbl,.top .ev span{display:none}
+  .top .ev,.top select.tool{grid-row:1;grid-column:1/4;min-width:0}
+  .top .ev{padding:0}
+  .top .ev b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top:has(#racePick:not([hidden])) .ev{display:none}
+  .top select.tool{max-width:none;width:100%;height:32px;padding:0 8px;font-size:12px;text-overflow:ellipsis}
+  .top button.tool{grid-row:1;width:36px;height:32px;padding:0;display:grid;place-items:center}
+  .ico{display:block}
+  #btnLayout[data-to="v"] .ico{transform:rotate(90deg)}
+  #flag{grid-row:2;grid-column:1} #mode{grid-row:2;grid-column:2}
+  .chip{font-size:10.5px;padding:2px 8px}
+  .clock{grid-row:2;grid-column:3/-1;justify-self:end;gap:8px}
+  .clock small{display:none}
+  .clock b{font-size:15px}
+  .clock div+div b{font-weight:500;font-size:12.5px;opacity:.8}
+  /* stats: one strip above the map instead of tiles over it */
+  small .l{display:none} small .s{display:inline}
+  .mapwrap{display:flex;flex-direction:column;padding:0}
+  svg.map{flex:1 1 0;min-height:0;height:auto}
+  .legend{position:static;order:-1;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tile{background:none;border:0;border-radius:0;min-width:0;padding:8px 10px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile+.tile{border-left:1px solid var(--line)}
+  .tile small{font-size:9px}
+  .tile b{font-size:12.5px}
+  .tile>span{font-size:11px;margin-left:4px}
   .note{display:none}
-  .legend{max-width:calc(100% - 30px)}
-  .top{gap:10px;padding:0 10px}
+  .fbanner{top:52px;font-size:11.5px;padding:5px 10px;gap:8px}
+  .key{left:10px;bottom:6px;font-size:9px;gap:5px} .key i{width:44px}
+  .zoom{right:8px;bottom:6px} .zoom button{width:28px;height:28px}
   .watch{min-height:0;padding:6px 10px}
+  /* transport: single row */
+  .bar{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:5px 10px}
+  .play{width:34px;height:34px;font-size:14px}
+  .speeds{display:none}
+  .speedsel{display:block;order:1;height:30px;padding:0 4px;border-radius:4px;border:1px solid var(--line);background:var(--panel-3);color:var(--text);font-family:var(--f-num);font-size:12.5px;font-weight:700}
+  .lapinfo{order:2;font-size:13px;line-height:1.1;min-width:26px}
+  .lapinfo small{font-size:9px}
 }
 @media (max-height:620px){ .watch{display:none} }
 @media (prefers-reduced-motion:reduce){.row{transition:none}.row.up,.row.down{animation:none}body[data-flag="r"] .chip .dot{animation:none}}
@@ -265,8 +300,8 @@ dialog .btn.primary{background:#fff;color:#111}
     <div><small>Hodiny</small><b id="ckDay">--:--:--</b></div>
   </div>
   <select class="tool" id="racePick" aria-label="Vybrat závod" hidden></select>
-  <button class="tool" id="btnLayout" type="button">Pod sebe</button>
-  <button class="tool" id="btnLoad" type="button">Načíst data</button>
+  <button class="tool" id="btnLayout" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17"/></svg><span class="lbl">Pod sebe</span></button>
+  <button class="tool" id="btnLoad" type="button" title="Načíst data" aria-label="Načíst data"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg><span class="lbl">Načíst data</span></button>
   <div class="flagstrip"></div>
 </header>
 
@@ -289,8 +324,8 @@ dialog .btn.primary{background:#fff;color:#111}
       <svg class="map" id="map" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poloha týmů na okruhu"></svg>
       <div class="legend">
         <div class="tile"><small>Lídr</small><b id="tLeader">–</b></div>
-        <div class="tile"><small>Nejrychlejší kolo</small><b id="tBest">–</b><span id="tBestWho"></span></div>
-        <div class="tile"><small>Na trati / v boxech</small><b id="tCount">–</b></div>
+        <div class="tile"><small><span class="l">Nejrychlejší kolo</span><span class="s">Nejr. kolo</span></small><b id="tBest">–</b><span id="tBestWho"></span></div>
+        <div class="tile"><small><span class="l">Na trati / v boxech</span><span class="s">Trať / box</span></small><b id="tCount">–</b></div>
       </div>
       <div class="zoom" role="group" aria-label="Přiblížení mapy"><button type="button" id="zOut" aria-label="Oddálit">−</button><button type="button" id="zReset">100 %</button><button type="button" id="zIn" aria-label="Přiblížit">+</button></div>
       <div class="key"><span id="spLo">Pomalu</span><i></i><span id="spHi">Rychle</span></div>
@@ -313,8 +348,9 @@ dialog .btn.primary{background:#fff;color:#111}
 <footer class="bar">
   <button class="play" id="play" type="button" aria-label="Přehrát">▶</button>
   <div class="speeds" id="speeds" role="group" aria-label="Rychlost přehrávání"></div>
+  <select class="speedsel" id="speedSel" aria-label="Rychlost přehrávání"></select>
   <div class="scrub"><div class="bands" id="bands"></div><input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="Čas závodu"></div>
-  <div class="lapinfo"><small>Kolo lídra</small><span id="lapNo">0</span></div>
+  <div class="lapinfo"><small><span class="l">Kolo lídra</span><span class="s">Kolo</span></small><span id="lapNo">0</span></div>
 </footer>
 
 <dialog id="dlg">
@@ -676,7 +712,7 @@ function initZoom(){
 /* ---------- split between table and map ---------- */
 function applyLayout(){
   const m=$("main"); m.className="main "+App.layout; m.style.setProperty("--split",App.split[App.layout]+"%");
-  $("btnLayout").textContent=App.layout==="h"?"Pod sebe":"Vedle sebe";
+  const lb=$("btnLayout"), lt=App.layout==="h"?"Pod sebe":"Vedle sebe"; lb.querySelector(".lbl").textContent=lt; lb.title=lt; lb.setAttribute("aria-label",lt); lb.dataset.to=App.layout==="h"?"v":"h";
   $("splitbar").setAttribute("aria-orientation",App.layout==="h"?"vertical":"horizontal");
 }
 function initSplit(){
@@ -862,9 +898,10 @@ function tick(ts){
   if(App.playing){ const dt=App.lastTs==null?0:Math.min(100,ts-App.lastTs); App.lastTs=ts; App.t+=dt*App.speed; if(App.t>=App.model.end){ App.t=App.model.end; setPlaying(false); } renderAll(false); }
   requestAnimationFrame(tick);
 }
-function buildSpeeds(){ const box=$("speeds"); box.innerHTML=""; for(const s of SPEEDS){ const b=document.createElement("button"); b.type="button"; b.textContent=s+"×"; b.setAttribute("aria-pressed",s===App.speed); b.addEventListener("click",()=>{ App.speed=s; store.set("rr.speed",s); buildSpeeds(); }); box.appendChild(b); } }
+function buildSpeeds(){ const box=$("speeds"); box.innerHTML=""; for(const s of SPEEDS){ const b=document.createElement("button"); b.type="button"; b.textContent=s+"×"; b.setAttribute("aria-pressed",s===App.speed); b.addEventListener("click",()=>{ App.speed=s; store.set("rr.speed",s); buildSpeeds(); }); box.appendChild(b); } $("speedSel").innerHTML=SPEEDS.map(s=>`<option value="${s}"${s===App.speed?" selected":""}>${s}×</option>`).join(""); }
 
 /* ---------- wiring ---------- */
+$("speedSel").addEventListener("change",e=>{ App.speed=+e.target.value; store.set("rr.speed",App.speed); buildSpeeds(); });
 $("play").addEventListener("click",()=>{ if(!App.playing&&App.t>=App.model.end) App.t=0; setPlaying(!App.playing); renderAll(true); });
 $("seek").addEventListener("input",e=>{ App.dragging=true; seekTo(+e.target.value*1000); });
 $("seek").addEventListener("change",()=>{ App.dragging=false; });
