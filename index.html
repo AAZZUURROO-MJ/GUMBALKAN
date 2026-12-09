@@ -469,16 +469,14 @@ function buildModel(race,track){
       const L=T.laps[i],R=T.ref[i]; let out=prevIn,inn=T.pit[i],assumed=false;
       if(T.pitStart&&i===0){ T.plan[i]={wait:true,out:true,inn:true,S:L,Tpx:0,D:0,Tpe:0,W:0,tf0:0,tf1:0,entryT:0}; prevIn=true; continue; }
       const a0=i===0?T.off:T.c[i-1];
-      const red=!inn&&!out&&i>0&&L>R+60000?given.find(w=>w.kind==="r"&&a0<w.b&&T.c[i]>w.a):null;
-      if(red){ // stopped on track under a red flag: drive to the queue before the line, wait, roll over the line at the restart
-        const D=Math.max(1000,Math.min(L-4000,Math.max(R,red.a-a0+45000))), fq=.985-slot*.05;
-        T.plan[i]={hold:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-4000,fq,tf0:0,tf1:track.tfOf(fq),entryT:D}; prevIn=false; continue;
-      }
       const ts=!inn&&!out&&(src.trackStops||[]).find(x=>x.lap===i+1);
       if(ts){ // a known stop out on the circuit (crash, breakdown): drive there at race pace, stand, and reach the line only at the end of the lap
         const fq=Math.min(.995,Math.max(.01,+ts.frac||.5)), D=Math.max(1000,Math.min(L-4000,R*track.tfOf(fq)));
         T.plan[i]={hold:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-4000,fq,tf0:0,tf1:track.tfOf(fq),entryT:D,note:ts.note||""}; prevIn=false; continue;
       }
+      const red=!inn&&!out&&i>0&&L>R+60000?given.find(w=>w.kind==="r"&&a0<w.b&&T.c[i]>w.a):null;
+      let redStop=false;
+      if(red){ inn=true; redStop=true; } // a long lap under a red flag: the car comes into the pit lane and waits there for the restart (not counted as a pit stop)
       if(guessStops&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
       let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
       const tf0=out?track.tfOf(track.exit):0, tf1=inn?track.tfOf(track.entry):1, Rt=R*(tf1-tf0);
@@ -487,7 +485,7 @@ function buildModel(race,track){
       const ex=L-Tpx-Tpe-Rt;
       if(ex>0&&(out||inn)){ if(out) S=ex; else W=ex; D=Rt; }
       T.plan[i]={out,inn,assumed,S,Tpx,D,Tpe,W,tf0,tf1,entryT:S+Tpx+D};
-      if(inn){ T.stops++; }
+      if(inn&&!redStop){ T.stops++; }
       prevIn=inn;
     }
     return T;
@@ -592,7 +590,7 @@ function buildModel(race,track){
     for(let t=step;t<leaderEnd;t+=step){
       let run=0,inpit=0,slow=0,on=0;
       for(const T of started){ const s=stateOf(T,t); if(s.mode==="pit"){ run++; inpit++; } else if((s.mode==="track"||s.mode==="held")&&s.k<T.n){ run++; on++; if(s.k>0&&T.laps[s.k]>T.ref[s.k]*1.17&&!T.plan[s.k].inn&&!T.plan[s.k].out) slow++; } }
-      let kind=run>=4&&inpit/run>=.55&&!given.some(w=>w.kind==="r")?"r":(on>=4&&slow/on>=.6?"y":null);
+      let kind=run>=4&&inpit/run>=.55?"r":(on>=4&&slow/on>=.6?"y":null);
       if(kind&&given.some(w=>t>=w.a-step&&t<w.b+step)) kind=null;
       if(cur&&cur.kind===kind) cur.b=t+step; else { if(cur&&cur.kind) out.push(cur); cur={kind,a:t,b:t+step}; }
     }
