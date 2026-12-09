@@ -93,7 +93,7 @@ Přehrávač umí dva formáty dat: surový export ze Speedhive (to, co stáhne 
 - `trackStops` – známé stání na trati během kola (nehoda, porucha): `[{ "lap": 90, "frac": 0.92, "note": "…" }]`. Auto dojede závodním tempem na dané místo kola (`frac` 0–1 od cílové čáry), stojí a cílem projede až na konci kola.
 - `stoppedAt` – místo, kde tým po posledním průjezdu cílem zůstal stát a odstoupil: `{ "frac": 0.92, "note": "…" }`.
 - `pitsGiven` (u závodu) – zastávky jsou vyjmenované v datech a přehrávač je sám nedohaduje.
-- `pitsIncomplete` (u závodu) – zastávky v datech jsou, ale některé chybí; kolo delší o více než 2 minuty bez označené zastávky se pak bere jako zastávka (odhad).
+- `longLaps: "incident"` (u závodu) – kolo delší o více než 2 minuty bez zastávky v boxech se zobrazí jako pravděpodobný smyk nebo drobná nehoda: auto dojede na náhodné místo kola, tam stojí a zbytek kola dojede asi o 10 % pomaleji než obvykle.
 
 Všechno ostatní si přehrávač dopočítá: časy průjezdů cílem, pořadí v každém okamžiku, odstupy, nejlepší kola a stání v boxech.
 

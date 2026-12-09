@@ -140,6 +140,7 @@ body.resizing .row{transition:none}
 .row .st.pit{font-size:12.5px;padding:3px 8px;box-shadow:0 0 0 2px rgba(255,178,36,.35)}
 .st.pit{background:var(--pit);color:#1d1400}
 .st.stop{background:#5a3b00;color:#ffd58a}
+.st.inc{background:#7a2bd6;color:#fff}
 .st.out{background:#3a1218;color:#ff9aa6}
 .st.fin{background:#fff;color:#111}
 .st.wait{background:var(--panel-3);color:var(--dim)}
@@ -438,11 +439,12 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.5";
+const VERSION="1.6";
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
   // flags given with the race (confirmed) – detection below only fills in what is not given
-  const guessStops=!race.pitsGiven||!!race.pitsIncomplete; // a source that lists its pit stops is not second-guessed, unless it is known to miss some
+  const guessStops=!race.pitsGiven; // a source that lists its pit stops is not second-guessed
+  const guessIncidents=race.longLaps==="incident"; // long laps without a pit stop are shown as a spin or minor accident out on the circuit
   const given=(race.flags||[]).map(f=>({kind:f.kind==="red"?"r":f.kind==="yellow"?"y":String(f.kind||"y")[0],a:f.from,b:f.to,note:f.note||"",known:true})).filter(w=>w.b>w.a);
   const teams=race.teams.map((src,idx)=>{
     const T={idx,no:String(src.no),name:src.name,cls:String(src.cls||""),src,laps:src.laps||[],off:src.startOffset||0,pitStart:!!src.pitStart,grid:src.grid||null};
@@ -479,6 +481,10 @@ function buildModel(race,track){
       const red=!inn&&!out&&i>0&&L>R+60000?given.find(w=>w.kind==="r"&&a0<w.b&&T.c[i]>w.a):null;
       let redStop=false;
       if(red){ inn=true; redStop=true; } // a long lap under a red flag: the car comes into the pit lane and waits there for the restart (not counted as a pit stop)
+      if(guessIncidents&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ // probably a spin or a minor accident: stand somewhere on the lap, then finish it about 10 % off the usual pace
+        const h=Math.sin(idx*12.9898+i*78.233)*43758.5453, fq=.08+.8*(h-Math.floor(h)), tq=track.tfOf(fq), D=R*tq, E=1.1*R*(1-tq);
+        T.plan[i]={hold:true,incident:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-E,E,fq,tf0:0,tf1:tq,entryT:D}; T.incidents=(T.incidents||0)+1; prevIn=false; continue;
+      }
       if(guessStops&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
       let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
       const tf0=out?track.tfOf(track.exit):0, tf1=inn?track.tfOf(track.entry):1, Rt=R*(tf1-tf0);
@@ -530,8 +536,8 @@ function buildModel(race,track){
     if(p.wait){ s.mode="wait"; s.q=T.qIn; s.pitSince=0; return s; }
     if(p.hold){
       if(u<p.D){ s.mode="track"; s.f=track.fOf(p.tf1*(u/p.D)); }
-      else if(u<p.D+p.H){ s.mode="held"; s.f=p.fq; s.heldSince=a+p.D; }
-      else { s.mode="track"; s.f=p.fq+(1-p.fq)*Math.min(1,(u-p.D-p.H)/4000); }
+      else if(u<p.D+p.H){ s.mode="held"; s.f=p.fq; s.heldSince=a+p.D; s.incident=!!p.incident; }
+      else { s.mode="track"; s.f=track.fOf(p.tf1+(1-p.tf1)*Math.min(1,(u-p.D-p.H)/(p.E||4000))); }
       return s;
     }
     if(p.out){
@@ -749,7 +755,7 @@ function statusOf(s,t){
   switch(s.mode){
     case "pit": return {cls:"st "+(s.assumed?"stop":"pit"),txt:(s.assumed?"STOP ":"PIT ")+fmtDur(t-s.pitSince)};
     case "wait": return {cls:"st wait",txt:"ČEKÁ "+fmtDur(t)};
-    case "held": return {cls:"st red",txt:"STOJÍ "+fmtDur(t-s.heldSince)};
+    case "held": return s.incident?{cls:"st inc",txt:"SMYK? "+fmtDur(t-s.heldSince),tip:"Pravděpodobně smyk nebo drobná nehoda na trati (odhad podle dlouhého kola bez zastávky v boxech)"}:{cls:"st red",txt:"STOJÍ "+fmtDur(t-s.heldSince)};
     case "out": return {cls:"st out",txt:"ODSTOUPIL"};
     case "fin": return {cls:"st fin",txt:"CÍL"};
     case "dns": return {cls:"st out",txt:"DNS"};
@@ -785,7 +791,7 @@ function renderBoard(st,t,force){
     setTxt(el.last,c,"last",s.last!=null?fmtLap(s.last):""); setCls(el.last,c,"lastc","t last c-last"+(s.overallBest&&s.pb?" ob":s.pb?" pb":""));
     const g=App.gapMode==="lead"?s.gapLead:s.gap;
     setTxt(el.gap,c,"gap",s.pos===1&&!T.dns?"lídr":gapTxt(g)); setCls(el.gap,c,"gapc","t gap"+(s.pos===1?" dim":""));
-    const so=statusOf(s,t); setTxt(el.st,c,"st",so.txt); setCls(el.st,c,"stc",so.cls);
+    const so=statusOf(s,t); setTxt(el.st,c,"st",so.txt); setCls(el.st,c,"stc",so.cls); if(c.stt!==(so.tip||"")){ c.stt=so.tip||""; el.st.title=c.stt; }
   }
   $("rows").style.height=(vis*rowH)+"px";
 }
