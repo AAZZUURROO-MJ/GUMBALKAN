@@ -91,9 +91,9 @@ body.resizing .row{transition:none}
 .seg button{font-family:var(--f-display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;padding:4px 12px;color:var(--dim)}
 .seg button[aria-pressed="true"]{background:var(--panel-3);color:var(--text)}
 .board-tools .hint{color:var(--faint);font-size:12px;margin-left:auto}
-.cols,.row{display:grid;grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 92px 96px 74px 74px;align-items:center;column-gap:6px;padding:0 10px 0 6px}
+.cols,.row{display:grid;grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 112px 96px 74px 74px;align-items:center;column-gap:6px;padding:0 10px 0 6px}
 /* the table drops its least important columns as its pane gets narrower */
-@container board (max-width:700px){ .cols,.row{grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 92px 96px 74px} .c-best{display:none} .board-tools .hint{display:none} }
+@container board (max-width:700px){ .row .st.inc{font-size:0} .row .st.inc::after{content:attr(data-s);font-size:10.5px} .cols,.row{grid-template-columns:30px 18px 32px minmax(90px,1fr) 42px 92px 96px 74px} .c-best{display:none} .board-tools .hint{display:none} }
 @container board (max-width:600px){ .cols,.row{grid-template-columns:30px 18px 32px minmax(80px,1fr) 42px 92px 96px} .c-last{display:none} }
 @container board (max-width:500px){ .cols,.row{grid-template-columns:28px 16px 30px minmax(70px,1fr) 38px 80px 90px;column-gap:4px} .cols button{letter-spacing:.03em} }
 @container board (max-width:400px){ .cols,.row{grid-template-columns:26px 14px 28px minmax(60px,1fr) 78px 90px} .c-laps{display:none} .star{display:none} }
@@ -140,7 +140,7 @@ body.resizing .row{transition:none}
 .row .st.pit{font-size:12.5px;padding:3px 8px;box-shadow:0 0 0 2px rgba(255,178,36,.35)}
 .st.pit{background:var(--pit);color:#1d1400}
 .st.stop{background:#5a3b00;color:#ffd58a}
-.st.inc{background:#7a2bd6;color:#fff}
+.st.inc{background:#7a2bd6;color:#fff;font-size:10px;padding:3px 5px;letter-spacing:-.01em}
 .st.out{background:#3a1218;color:#ff9aa6}
 .st.fin{background:#fff;color:#111}
 .st.wait{background:var(--panel-3);color:var(--dim)}
@@ -439,7 +439,8 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.6";
+const VERSION="1.7";
+const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
   // flags given with the race (confirmed) – detection below only fills in what is not given
@@ -481,9 +482,17 @@ function buildModel(race,track){
       const red=!inn&&!out&&i>0&&L>R+60000?given.find(w=>w.kind==="r"&&a0<w.b&&T.c[i]>w.a):null;
       let redStop=false;
       if(red){ inn=true; redStop=true; } // a long lap under a red flag: the car comes into the pit lane and waits there for the restart (not counted as a pit stop)
-      if(guessIncidents&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ // probably a spin or a minor accident: stand somewhere on the lap, then finish it about 10 % off the usual pace
-        const h=Math.sin(idx*12.9898+i*78.233)*43758.5453, fq=.08+.8*(h-Math.floor(h)), tq=track.tfOf(fq), D=R*tq, E=1.1*R*(1-tq);
-        T.plan[i]={hold:true,incident:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-E,E,fq,tf0:0,tf1:tq,entryT:D}; T.incidents=(T.incidents||0)+1; prevIn=false; continue;
+      if(guessIncidents&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ // a long lap without a pit stop: a spin or an accident somewhere on the lap
+        const h=Math.sin(idx*12.9898+i*78.233)*43758.5453, X=L-R;
+        if(X<TOW_FROM_MS){ // short: the car stands for a while, then finishes the lap about 10 % off its usual pace
+          const fq=.08+.8*(h-Math.floor(h)), tq=track.tfOf(fq), D=R*tq, E=1.1*R*(1-tq);
+          T.plan[i]={hold:true,incident:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-E,E,fq,tf0:0,tf1:tq,entryT:D};
+        } else { // long: the car cannot continue – it waits for the tow, is towed to the pit lane and the rest of the lap is spent there
+          const fq=.08+Math.max(0,track.entry-.16)*(h-Math.floor(h)), D=R*track.tfOf(fq), H=Math.max(120000,Math.min(360000,.3*X)), Tt=TOW_LAP_MS*(track.entry-fq);
+          T.plan[i]={hold:true,incident:true,tow:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:PIT_IN_MS,W:0,H,Tt,L,fq,tf0:0,tf1:track.tfOf(fq),entryT:D+H+Tt};
+          T.incidents=(T.incidents||0)+1; prevIn=true; continue;
+        }
+        T.incidents=(T.incidents||0)+1; prevIn=false; continue;
       }
       if(guessStops&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
       let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
@@ -537,6 +546,11 @@ function buildModel(race,track){
     if(p.hold){
       if(u<p.D){ s.mode="track"; s.f=track.fOf(p.tf1*(u/p.D)); }
       else if(u<p.D+p.H){ s.mode="held"; s.f=p.fq; s.heldSince=a+p.D; s.incident=!!p.incident; }
+      else if(p.tow){
+        const v=u-p.D-p.H;
+        if(v<p.Tt){ s.mode="held"; s.tow=true; s.incident=true; s.f=p.fq+(track.entry-p.fq)*(v/p.Tt); s.heldSince=a+p.D+p.H; }
+        else { const w=v-p.Tt, left=p.L-u; s.mode="pit"; s.assumed=true; s.pitSince=a+p.entryT; s.q=left<3000?T.qIn+(track.qsf-T.qIn)*(1-left/3000):T.qIn*Math.min(1,w/p.Tpe); }
+      }
       else { s.mode="track"; s.f=track.fOf(p.tf1+(1-p.tf1)*Math.min(1,(u-p.D-p.H)/(p.E||4000))); }
       return s;
     }
@@ -755,7 +769,7 @@ function statusOf(s,t){
   switch(s.mode){
     case "pit": return {cls:"st "+(s.assumed?"stop":"pit"),txt:(s.assumed?"STOP ":"PIT ")+fmtDur(t-s.pitSince)};
     case "wait": return {cls:"st wait",txt:"ČEKÁ "+fmtDur(t)};
-    case "held": return s.incident?{cls:"st inc",txt:"SMYK? "+fmtDur(t-s.heldSince),tip:"Pravděpodobně smyk nebo drobná nehoda na trati (odhad podle dlouhého kola bez zastávky v boxech)"}:{cls:"st red",txt:"STOJÍ "+fmtDur(t-s.heldSince)};
+    case "held": return s.incident?{cls:"st inc",txt:(s.tow?"ODTAH ":"SMYK/NEHODA ")+fmtDur(t-s.heldSince),short:(s.tow?"ODTAH ":"NEHODA ")+fmtDur(t-s.heldSince),tip:s.tow?"Odtah do boxů po nehodě nebo poruše (odhad podle dlouhého kola bez zastávky v boxech)":"Pravděpodobně smyk nebo nehoda na trati (odhad podle dlouhého kola bez zastávky v boxech)"}:{cls:"st red",txt:"STOJÍ "+fmtDur(t-s.heldSince)};
     case "out": return {cls:"st out",txt:"ODSTOUPIL"};
     case "fin": return {cls:"st fin",txt:"CÍL"};
     case "dns": return {cls:"st out",txt:"DNS"};
@@ -791,7 +805,7 @@ function renderBoard(st,t,force){
     setTxt(el.last,c,"last",s.last!=null?fmtLap(s.last):""); setCls(el.last,c,"lastc","t last c-last"+(s.overallBest&&s.pb?" ob":s.pb?" pb":""));
     const g=App.gapMode==="lead"?s.gapLead:s.gap;
     setTxt(el.gap,c,"gap",s.pos===1&&!T.dns?"lídr":gapTxt(g)); setCls(el.gap,c,"gapc","t gap"+(s.pos===1?" dim":""));
-    const so=statusOf(s,t); setTxt(el.st,c,"st",so.txt); setCls(el.st,c,"stc",so.cls); if(c.stt!==(so.tip||"")){ c.stt=so.tip||""; el.st.title=c.stt; }
+    const so=statusOf(s,t); setTxt(el.st,c,"st",so.txt); setCls(el.st,c,"stc",so.cls); if(c.stt!==(so.tip||"")){ c.stt=so.tip||""; el.st.title=c.stt; } if(c.sts!==(so.short||"")){ c.sts=so.short||""; el.st.dataset.s=c.sts; }
   }
   $("rows").style.height=(vis*rowH)+"px";
 }
