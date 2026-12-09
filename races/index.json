@@ -9,11 +9,27 @@
       "file": "races/gumbalkan-6h-most-2026-11-29.json"
     },
     {
+      "id": "gumbalkan-6h-most-2026-11-28",
+      "title": "GUMBALKAN GRAND PRIX 6H LE MOST – SOBOTA",
+      "date": "2026-11-28",
+      "track": "most",
+      "file": "races/gumbalkan-6h-most-2026-11-28.json"
+    },
+    {
+      "id": "gumbalkan-6h-most-2026-11-27",
+      "title": "GUMBALKAN GRAND PRIX 6H LE MOST – PÁTEK",
+      "date": "2026-11-27",
+      "track": "most",
+      "file": "races/gumbalkan-6h-most-2026-11-27.json"
+    },
+    {
       "id": "gumbalkan-7h-brno-2026-10-25",
       "title": "GUMBALKAN 7H LE BRNO – NEDĚLE",
       "date": "2026-10-25",
       "track": "brno",
-      "follow": ["20"],
+      "follow": [
+        "20"
+      ],
       "file": "races/gumbalkan-7h-brno-2026-10-25.json"
     },
     {

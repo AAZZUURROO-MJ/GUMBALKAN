@@ -9,6 +9,8 @@ Interaktivní záznam vytrvalostních závodů: průběžné pořadí, mapa okru
 | Závod | Datum | Okruh | Zdroj dat |
 |---|---|---|---|
 | GUMBALKAN GRAND PRIX 6H LE MOST | 29. 11. 2026 | Autodrom Most | Speedhive live timing |
+| GUMBALKAN GRAND PRIX 6H LE MOST – sobota | 28. 11. 2026 | Autodrom Most | PDF časomíry MYLAPS Orbits |
+| GUMBALKAN GRAND PRIX 6H LE MOST – pátek | 27. 11. 2026 | Autodrom Most | PDF časomíry MYLAPS Orbits |
 | GUMBALKAN 7H LE BRNO – neděle | 25. 10. 2026 | Automotodrom Brno | PDF časomíry casomeric.cz |
 | GUMBALKAN 7H LE BRNO – sobota | 24. 10. 2026 | Automotodrom Brno | PDF časomíry casomeric.cz |
 
@@ -24,6 +26,7 @@ Závod se přepíná v hlavičce přehrávače, nebo odkazem `?race=<id>`.
 | `tracks/*.json` | Okruhy: středová čára, boxová ulička, rychlostní profil. |
 | `tools/speedhive-download.js` | Stažení závodu ze Speedhive live timingu z konzole prohlížeče. |
 | `tools/casomeric-pdf.py` | Převod PDF výsledků časomíry casomeric.cz na data závodu. |
+| `tools/orbits-pdf.py` | Převod PDF z časomíry MYLAPS Orbits (výsledky a časy kol všech týmů) na data závodu. |
 | `tools/build-standalone.py` | Složení přehrávače a jednoho závodu do jediného souboru. |
 
 ## Jak přidat další závod
