@@ -171,6 +171,7 @@ svg.map.pan{cursor:grabbing}
 .tag text{fill:#111;font-family:var(--f-team);font-weight:900;font-size:8.5px;text-anchor:start;dominant-baseline:central}
 .legend{position:absolute;left:18px;top:14px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;max-width:calc(100% - 290px)}
 .key{position:absolute;left:18px;bottom:8px;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);pointer-events:none}
+.key .ver{margin-left:10px;color:var(--faint);letter-spacing:.06em;text-transform:none}
 .key i{width:90px;height:4px;border-radius:2px;background:linear-gradient(90deg,hsl(4 85% 55%),hsl(60 85% 55%),hsl(136 85% 55%))}
 .tile{background:rgba(20,22,29,.82);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:150px}
 .tile small{display:block;font-family:var(--f-display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
@@ -328,7 +329,7 @@ dialog .btn.primary{background:#fff;color:#111}
         <div class="tile"><small><span class="l">Na trati / v boxech</span><span class="s">Trať / box</span></small><b id="tCount">–</b></div>
       </div>
       <div class="zoom" role="group" aria-label="Přiblížení mapy"><button type="button" id="zOut" aria-label="Oddálit">−</button><button type="button" id="zReset">100 %</button><button type="button" id="zIn" aria-label="Přiblížit">+</button></div>
-      <div class="key"><span id="spLo">Pomalu</span><i></i><span id="spHi">Rychle</span></div>
+      <div class="key"><span id="spLo">Pomalu</span><i></i><span id="spHi">Rychle</span><span class="ver" id="ver"></span></div>
       <div class="note" id="note"></div>
       <div class="fbanner" id="fbanner"><span id="fbTxt"></span><small id="fbSub"></small></div>
       <aside class="detail" id="detail" aria-label="Detail týmu">
@@ -437,10 +438,11 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
+const VERSION="1.5";
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
   // flags given with the race (confirmed) – detection below only fills in what is not given
-  const guessStops=!race.pitsGiven; // a source that lists its pit stops is not second-guessed
+  const guessStops=!race.pitsGiven||!!race.pitsIncomplete; // a source that lists its pit stops is not second-guessed, unless it is known to miss some
   const given=(race.flags||[]).map(f=>({kind:f.kind==="red"?"r":f.kind==="yellow"?"y":String(f.kind||"y")[0],a:f.from,b:f.to,note:f.note||"",known:true})).filter(w=>w.b>w.a);
   const teams=race.teams.map((src,idx)=>{
     const T={idx,no:String(src.no),name:src.name,cls:String(src.cls||""),src,laps:src.laps||[],off:src.startOffset||0,pitStart:!!src.pitStart,grid:src.grid||null};
@@ -944,7 +946,7 @@ buildSpeeds();
    Hosted: races/index.json lists the races; each entry points to a race file and a track file. */
 function showTrack(tr){
   track=buildTrack(tr); App.view=null;
-  const sp=track.speedKmh; $("spLo").textContent=Math.min(...sp)+" km/h"; $("spHi").textContent=Math.max(...sp)+" km/h";
+  $("ver").textContent="v"+VERSION; const sp=track.speedKmh; $("spLo").textContent=Math.min(...sp)+" km/h"; $("spHi").textContent=Math.max(...sp)+" km/h";
   $("note").textContent="Průjezdy cílem a pořadí jsou z měření. Poloha uvnitř kola je dopočítaná z rychlostního profilu okruhu, stejného pro všechny týmy.";
 }
 async function getJson(url){ const r=await fetch(url,{cache:"no-cache"}); if(!r.ok) throw new Error(url+" ("+r.status+")"); return r.json(); }

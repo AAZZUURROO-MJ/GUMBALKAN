@@ -84,7 +84,7 @@ def main():
         if not cls.isdigit(): t['retired']=True
         teams.append(t)
     race={'format':'race-replay/1','event':a.title,'session':a.session or meta['session'],'date':meta['date'],'startTimeOfDay':meta['start'],
-      'pitsGiven':True,'pitSource':'označeno časomírou (p u čísla kola)','source':'Výsledky časomíry MYLAPS Orbits (PDF: výsledky a časy kol všech týmů)','teams':teams}
+      'pitsGiven':True,'pitsIncomplete':True,'pitSource':'označeno časomírou (p u čísla kola); kola delší o více než 2 minuty bez označení se berou jako zastávka (odhad)','source':'Výsledky časomíry MYLAPS Orbits (PDF: výsledky a časy kol všech týmů)','teams':teams}
     json.dump(race,open(a.out_json,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
     print('%s: %d týmů, %d kol, start %s'%(a.out_json,len(teams),sum(len(t['laps']) for t in teams),meta['start']))
     for t in teams:
