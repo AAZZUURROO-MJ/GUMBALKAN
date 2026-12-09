@@ -90,6 +90,8 @@ Přehrávač umí dva formáty dat: surový export ze Speedhive (to, co stáhne 
 - `cls` – konečná klasifikace: číslo, `DNF` nebo `DNS`.
 - `lapAdjust` – úprava počtu kol platná od daného průjezdu. Může to být jeden záznam, nebo seznam (víc penalizací). `timeEstimated: true` značí, že okamžik není z měření.
 - `retired` – tým je klasifikovaný, ale závod nedokončil.
+- `trackStops` – známé stání na trati během kola (nehoda, porucha): `[{ "lap": 90, "frac": 0.92, "note": "…" }]`. Auto dojede závodním tempem na dané místo kola (`frac` 0–1 od cílové čáry), stojí a cílem projede až na konci kola.
+- `stoppedAt` – místo, kde tým po posledním průjezdu cílem zůstal stát a odstoupil: `{ "frac": 0.92, "note": "…" }`.
 - `pitsGiven` (u závodu) – zastávky jsou vyjmenované v datech a přehrávač je sám nedohaduje.
 
 Všechno ostatní si přehrávač dopočítá: časy průjezdů cílem, pořadí v každém okamžiku, odstupy, nejlepší kola a stání v boxech.

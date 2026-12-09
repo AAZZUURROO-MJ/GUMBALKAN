@@ -474,6 +474,11 @@ function buildModel(race,track){
         const D=Math.max(1000,Math.min(L-4000,Math.max(R,red.a-a0+45000))), fq=.985-slot*.05;
         T.plan[i]={hold:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-4000,fq,tf0:0,tf1:track.tfOf(fq),entryT:D}; prevIn=false; continue;
       }
+      const ts=!inn&&!out&&(src.trackStops||[]).find(x=>x.lap===i+1);
+      if(ts){ // a known stop out on the circuit (crash, breakdown): drive there at race pace, stand, and reach the line only at the end of the lap
+        const fq=Math.min(.995,Math.max(.01,+ts.frac||.5)), D=Math.max(1000,Math.min(L-4000,R*track.tfOf(fq)));
+        T.plan[i]={hold:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:0,W:0,H:L-D-4000,fq,tf0:0,tf1:track.tfOf(fq),entryT:D,note:ts.note||""}; prevIn=false; continue;
+      }
       if(guessStops&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
       let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
       const tf0=out?track.tfOf(track.exit):0, tf1=inn?track.tfOf(track.entry):1, Rt=R*(tf1-tf0);
@@ -512,6 +517,12 @@ function buildModel(race,track){
       const u=t-T.c[T.n-1];
       if(T.classified){ s.mode="fin"; return s; }
       if(T.pit[T.n-1]){ s.mode=u<600000?"pit":"out"; s.q=T.qOut; s.pitSince=T.c[T.n-1]-T.plan[T.n-1].Tpe-T.plan[T.n-1].W; return s; }
+      const sa=T.src.stoppedAt;
+      if(sa){ // retired out on the circuit at a known place: drive there, stand for a while, then gone
+        const fq=Math.min(.995,Math.max(.01,+sa.frac||.5)), D=T.pace*track.tfOf(fq);
+        if(u<D){ s.mode="track"; s.f=track.fOf(track.tfOf(fq)*(u/D)); } else if(u<D+900000){ s.mode="held"; s.f=fq; s.heldSince=T.c[T.n-1]+D; } else s.mode="out";
+        return s;
+      }
       if(u<T.pace*.9){ s.mode="track"; s.f=track.fOf(u/T.pace); } else s.mode="out";
       return s;
     }
