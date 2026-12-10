@@ -38,6 +38,13 @@
       "date": "2026-10-24",
       "track": "brno",
       "file": "races/gumbalkan-7h-brno-2026-10-24.json"
+    },
+    {
+      "id": "gumbalkan-vysoke-myto-2025-10-25",
+      "title": "GUMBALKAN VYSOKÉ MÝTO – SOBOTA (experimentálně)",
+      "date": "2025-10-25",
+      "track": "vysoke-myto",
+      "file": "races/gumbalkan-vysoke-myto-2025-10-25.json"
     }
   ]
 }

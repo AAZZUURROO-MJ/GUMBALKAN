@@ -13,6 +13,7 @@ Interaktivní záznam vytrvalostních závodů: průběžné pořadí, mapa okru
 | GUMBALKAN GRAND PRIX 6H LE MOST – pátek | 27. 11. 2026 | Autodrom Most | PDF časomíry MYLAPS Orbits |
 | GUMBALKAN 7H LE BRNO – neděle | 25. 10. 2026 | Automotodrom Brno | PDF časomíry casomeric.cz |
 | GUMBALKAN 7H LE BRNO – sobota | 24. 10. 2026 | Automotodrom Brno | PDF časomíry casomeric.cz |
+| GUMBALKAN VYSOKÉ MÝTO – sobota (experimentálně) | 25. 10. 2025 | Autodrom Vysoké Mýto | průjezdy z PDF casomeric.cz (CSV), výsledky z casomeric.cz |
 
 Závod se přepíná v hlavičce přehrávače, nebo odkazem `?race=<id>`.
 
