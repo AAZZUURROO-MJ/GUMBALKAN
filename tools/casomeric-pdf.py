@@ -119,7 +119,10 @@ def main():
     ap.add_argument('results_pdf'); ap.add_argument('laps_pdf'); ap.add_argument('out_json')
     ap.add_argument('--title',default='Závod'); ap.add_argument('--session',default='Závod')
     ap.add_argument('--name',action='append',default=[],metavar='ČÍSLO=NÁZEV',help='oprava názvu, který se ve výsledcích zalomil na dva řádky')
+    ap.add_argument('--pit-excess',type=float,default=60,metavar='S',help='o kolik sekund musí být kolo delší než tempo týmu a pole, aby se bralo jako zastávka (krátké okruhy: 35)')
+    ap.add_argument('--date',help='datum závodu RRRR-MM-DD, pokud se z PDF nepřečte')
     a=ap.parse_args()
+    global PIT_EXCESS_MS; PIT_EXCESS_MS=int(a.pit_excess*1000)
     fix=dict(x.split('=',1) for x in a.name)
     res,meta,_=parse_results(a.results_pdf); laps,junk=parse_laps(a.laps_pdf)
     T={}
@@ -158,8 +161,8 @@ def main():
             t['lapAdjust']=[{'afterRecord':max(i+1,min(len(L),15*(j+1)+1)),'laps':p,'reason':reason,'timeEstimated':True} for j,(i,p) in enumerate(zip(order,per))]
         if r['total']<win-900000: t['retired']=True
         teams.append(t)
-    race={'format':'race-replay/1','event':a.title,'session':a.session,'date':meta.get('date'),'startTimeOfDay':meta.get('start'),
-      'pitsGiven':True,'pitSource':'odvozeno z časů kol (kolo o více než 60 s delší, než odpovídá tempu týmu a pole)',
+    race={'format':'race-replay/1','event':a.title,'session':a.session,'date':a.date or meta.get('date'),'startTimeOfDay':meta.get('start'),
+      'pitsGiven':True,'pitSource':'odvozeno z časů kol (kolo o více než %d s delší, než odpovídá tempu týmu a pole)'%a.pit_excess,
       'source':'Výsledky časomíry casomeric.cz (PDF: výsledky a průjezdy podle čísel)','teams':teams}
     json.dump(race,open(a.out_json,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
     print('%s: %d týmů, %d průjezdů, penalizace u %s, odstoupili %s'%(a.out_json,len(teams),len(allp),[t['no'] for t in teams if t.get('lapAdjust')],[t['no'] for t in teams if t.get('retired')]))
