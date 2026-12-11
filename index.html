@@ -259,7 +259,8 @@ dialog .btn.primary{background:#fff;color:#111}
   .ico{display:block}
   #btnLayout[data-to="v"] .ico{transform:rotate(90deg)}
   #flag{grid-row:2;grid-column:1} #mode{grid-row:2;grid-column:2}
-  body[data-mode="live"] #mode{grid-column:1}
+  body[data-mode="live"] #mode{grid-column:1} #liveSw{grid-row:2;grid-column:2} #liveSw .l{display:none}
+  body[data-mode="live"] .clock div+div{display:none}
   .modesw{padding:1px} .modesw button{font-size:10.5px;padding:1px 7px}
   .chip{font-size:10.5px;padding:2px 8px}
   .clock{grid-row:2;grid-column:3/-1;justify-self:end;gap:8px}
@@ -300,6 +301,8 @@ body[data-mode="live"]{--accent:#0a5ad6;--bg:#070c16;--panel:#0d1524;--panel-2:#
 body[data-mode="live"] .modesw .ldot,.lw-tag .ldot{animation:blink 1.2s steps(2,start) infinite}
 body[data-mode="live"] #flag,body[data-mode="live"] #racePick,body[data-mode="live"] #btnLoad{display:none}
 body[data-mode="live"] .top .ev{display:flex!important}
+#liveSw{display:none}
+body[data-mode="live"] #liveSw{display:inline-flex}
 body[data-mode="live"] .top{box-shadow:0 0 0 1px rgba(120,180,255,.35),0 6px 28px rgba(10,90,214,.45);z-index:3}
 body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
 .main{position:relative}
@@ -322,6 +325,10 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
   <div class="modesw" id="mode" role="group" aria-label="Režim">
     <button type="button" id="mRec" aria-pressed="true">Záznam</button>
     <button type="button" id="mLive" aria-pressed="false"><i class="ldot"></i>Live</button>
+  </div>
+  <div class="modesw" id="liveSw" role="group" aria-label="Způsob live zobrazení">
+    <button type="button" id="lPred" aria-pressed="true" title="Bez zpoždění: poloha v právě jetém kole je odhad z posledních kol týmu">Predikce</button>
+    <button type="button" id="lMeas" aria-pressed="false" title="Jen naměřená data, zobrazená se zpožděním jednoho kola"><span class="l">Naměřeno </span>−1 kolo</button>
   </div>
   <span class="chip flag-g" id="flag">Zelená</span>
   <div class="sp"></div>
@@ -475,7 +482,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.13";
+const VERSION="1.14";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -981,6 +988,8 @@ function setMode(live){
   $("mRec").setAttribute("aria-pressed",!live); $("mLive").setAttribute("aria-pressed",!!live);
   try{ const u=new URL(location.href); if(live) u.searchParams.set("mode","live"); else u.searchParams.delete("mode"); history.replaceState(null,"",u); }catch(_){}
 }
+function setLiveView(v){ App.liveView=v==="measured"?"measured":"predict"; store.set("rr.liveView",App.liveView); $("lPred").setAttribute("aria-pressed",App.liveView==="predict"); $("lMeas").setAttribute("aria-pressed",App.liveView==="measured"); }
+setLiveView(store.get("rr.liveView","predict")); $("lPred").addEventListener("click",()=>setLiveView("predict")); $("lMeas").addEventListener("click",()=>setLiveView("measured"));
 $("mRec").addEventListener("click",()=>setMode(false)); $("mLive").addEventListener("click",()=>setMode(true)); $("lwBack").addEventListener("click",()=>setMode(false));
 
 /* ---------- wiring ---------- */
