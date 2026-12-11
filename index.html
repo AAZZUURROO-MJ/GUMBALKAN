@@ -259,6 +259,8 @@ dialog .btn.primary{background:#fff;color:#111}
   .ico{display:block}
   #btnLayout[data-to="v"] .ico{transform:rotate(90deg)}
   #flag{grid-row:2;grid-column:1} #mode{grid-row:2;grid-column:2}
+  body[data-mode="live"] #mode{grid-column:1}
+  .modesw{padding:1px} .modesw button{font-size:10.5px;padding:1px 7px}
   .chip{font-size:10.5px;padding:2px 8px}
   .clock{grid-row:2;grid-column:3/-1;justify-self:end;gap:8px}
   .clock small{display:none}
@@ -287,6 +289,29 @@ dialog .btn.primary{background:#fff;color:#111}
   .lapinfo{order:2;font-size:13px;line-height:1.1;min-width:26px}
   .lapinfo small{font-size:9px}
 }
+/* ---------- mode switch (Záznam / Live) and the live look ---------- */
+@media (min-width:761px){ .top{gap:14px} .top select.tool{max-width:210px} }
+.modesw{display:inline-flex;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.28);padding:2px;gap:2px}
+.modesw button{font-family:var(--f-display);font-weight:700;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:3px;color:rgba(255,255,255,.75);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.modesw button:hover{color:#fff}
+.modesw button[aria-pressed="true"]{background:#fff;color:var(--accent)}
+.ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
+body[data-mode="live"]{--accent:#0a5ad6;--bg:#070c16;--panel:#0d1524;--panel-2:#121c2f;--panel-3:#18253d;--line:#22324f}
+body[data-mode="live"] .modesw .ldot,.lw-tag .ldot{animation:blink 1.2s steps(2,start) infinite}
+body[data-mode="live"] #flag,body[data-mode="live"] #racePick,body[data-mode="live"] #btnLoad{display:none}
+body[data-mode="live"] .top .ev{display:flex!important}
+body[data-mode="live"] .top{box-shadow:0 0 0 1px rgba(120,180,255,.35),0 6px 28px rgba(10,90,214,.45);z-index:3}
+body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
+.main{position:relative}
+.livewait{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(900px 500px at 50% 0,rgba(10,90,214,.28),transparent 70%),var(--bg)}
+.livewait[hidden]{display:none}
+.lw{max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lw-tag{display:inline-flex;align-items:center;gap:7px;font-family:var(--f-display);font-weight:700;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#8fc0ff;border:1px solid #2b4f8a;border-radius:3px;padding:3px 10px}
+.lw h2{margin:0;font-family:var(--f-team);font-weight:900;font-size:22px;text-transform:uppercase;line-height:1.15}
+.lw p{margin:0;color:var(--dim);line-height:1.5}
+.lw .btn{margin-top:6px;padding:7px 14px;border-radius:4px;background:var(--panel-3);border:1px solid var(--line);font-weight:600}
+.lw .btn:hover{background:var(--line)}
+@media (prefers-reduced-motion:reduce){.ldot{animation:none!important}}
 @media (max-height:620px){ .watch{display:none} }
 @media (prefers-reduced-motion:reduce){.row{transition:none}.row.up,.row.down{animation:none}body[data-flag="r"] .chip .dot{animation:none}}
 </style>
@@ -294,7 +319,10 @@ dialog .btn.primary{background:#fff;color:#111}
 <body>
 <header class="top">
   <div class="ev"><b id="evName">Závod</b><span id="evSub"></span></div>
-  <span class="chip" id="mode">Záznam</span>
+  <div class="modesw" id="mode" role="group" aria-label="Režim">
+    <button type="button" id="mRec" aria-pressed="true">Záznam</button>
+    <button type="button" id="mLive" aria-pressed="false"><i class="ldot"></i>Live</button>
+  </div>
   <span class="chip flag-g" id="flag">Zelená</span>
   <div class="sp"></div>
   <div class="clock">
@@ -308,6 +336,14 @@ dialog .btn.primary{background:#fff;color:#111}
 </header>
 
 <main class="main h" id="main">
+  <section class="livewait" id="liveWait" hidden aria-live="polite">
+    <div class="lw">
+      <span class="lw-tag"><i class="ldot"></i>Live</span>
+      <h2>Čekám na zdroj dat</h2>
+      <p>Živý přenos zatím není připojený. Až poběží závod s&nbsp;časomírou na Speedhive, objeví se tady pořadí i mapa v&nbsp;reálném čase.</p>
+      <button type="button" class="btn" id="lwBack">Zpět na záznam</button>
+    </div>
+  </section>
   <section class="board" aria-label="Pořadí">
     <div class="board-tools">
       <div class="seg" role="group" aria-label="Filtr týmů">
@@ -439,7 +475,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.12";
+const VERSION="1.13";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -925,13 +961,27 @@ function renderAll(force){
 }
 
 /* ---------- transport ---------- */
-function setPlaying(p){ App.playing=p; const b=$("play"); b.textContent=p?"❚❚":"▶"; b.setAttribute("aria-label",p?"Pozastavit":"Přehrát"); App.lastTs=null; }
+function setPlaying(p){ if(App.live) p=false; App.playing=p; const b=$("play"); b.textContent=p?"❚❚":"▶"; b.setAttribute("aria-label",p?"Pozastavit":"Přehrát"); App.lastTs=null; }
 function seekTo(t){ App.t=Math.min(Math.max(0,t),App.model.end); App.jumped=true; renderAll(true); }
 function tick(ts){
-  if(App.playing){ const dt=App.lastTs==null?0:Math.min(100,ts-App.lastTs); App.lastTs=ts; App.t+=dt*App.speed; if(App.t>=App.model.end){ App.t=App.model.end; setPlaying(false); } renderAll(false); }
+  if(App.live){ const d=new Date(), c=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds()); if($("ckDay").textContent!==c) $("ckDay").textContent=c; }
+  else if(App.playing){ const dt=App.lastTs==null?0:Math.min(100,ts-App.lastTs); App.lastTs=ts; App.t+=dt*App.speed; if(App.t>=App.model.end){ App.t=App.model.end; setPlaying(false); } renderAll(false); }
   requestAnimationFrame(tick);
 }
 function buildSpeeds(){ const box=$("speeds"); box.innerHTML=""; for(const s of SPEEDS){ const b=document.createElement("button"); b.type="button"; b.textContent=s+"×"; b.setAttribute("aria-pressed",s===App.speed); b.addEventListener("click",()=>{ App.speed=s; store.set("rr.speed",s); buildSpeeds(); }); box.appendChild(b); } $("speedSel").innerHTML=SPEEDS.map(s=>`<option value="${s}"${s===App.speed?" selected":""}>${s}×</option>`).join(""); }
+
+/* ---------- mode: replay / live ----------
+   Live is a shell for now: its own look and a waiting screen. The data feed (Speedhive live timing) plugs in here later. */
+const p2=n=>String(n).padStart(2,"0");
+function setMode(live){
+  if(!!App.live===!!live) return;
+  if(live){ App.wasPlaying=App.playing; setPlaying(false); App.live=true; App.hdr=[$("evName").textContent,$("evSub").textContent]; $("evName").textContent="Gumbalkan Live"; $("evSub").textContent="Čeká na zdroj dat"; $("ckRace").textContent="–:––:––"; }
+  else { App.live=false; if(App.hdr){ $("evName").textContent=App.hdr[0]; $("evSub").textContent=App.hdr[1]; } renderAll(true); if(App.wasPlaying) setPlaying(true); }
+  document.body.dataset.mode=live?"live":"replay"; $("liveWait").hidden=!live;
+  $("mRec").setAttribute("aria-pressed",!live); $("mLive").setAttribute("aria-pressed",!!live);
+  try{ const u=new URL(location.href); if(live) u.searchParams.set("mode","live"); else u.searchParams.delete("mode"); history.replaceState(null,"",u); }catch(_){}
+}
+$("mRec").addEventListener("click",()=>setMode(false)); $("mLive").addEventListener("click",()=>setMode(true)); $("lwBack").addEventListener("click",()=>setMode(false));
 
 /* ---------- wiring ---------- */
 $("speedSel").addEventListener("change",e=>{ App.speed=+e.target.value; store.set("rr.speed",App.speed); buildSpeeds(); });
@@ -996,6 +1046,7 @@ async function boot(){
   }catch(err){ const d=document.createElement("div"); d.className="booterr"; d.textContent="Závod se nepodařilo načíst: "+err.message; document.body.appendChild(d); return; }
   if(hashT) seekTo(+hashT[1]*1000); else if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
   requestAnimationFrame(tick);
+  if(new URLSearchParams(location.search).get("mode")==="live") setMode(true);
 }
 $("racePick").addEventListener("change",async e=>{ try{ history.replaceState(null,"","?race="+encodeURIComponent(e.target.value)); }catch(_){} try{ await loadRace(e.target.value); setPlaying(true); }catch(err){ $("note").textContent="Závod se nepodařilo načíst: "+err.message; } });
 boot();
