@@ -557,7 +557,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.15";
+const VERSION="1.16";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -1167,7 +1167,25 @@ const Live={ active:false, race:null, dirty:false, lastBuild:0, pump:null,
   team(no,name){ no=String(no); let T=this.byNo.get(no); if(!T){ T={no,name:name||("#"+no),cls:"",laps:[],pitIn:[],startOffset:null,last:null}; this.byNo.set(no,T); this.race.teams.push(T); this.dirty=true; } else if(name&&T.name!==name){ T.name=name; this.dirty=true; } return T; },
   // tRace: time of the crossing in ms from the start of the race. The first crossing of a team only sets its start offset.
   cross(no,tRace,opt){ const T=this.team(no,opt&&opt.name); if(T.last==null) T.startOffset=tRace; else { if(tRace<=T.last) return; T.laps.push(Math.round(tRace-T.last)); if(opt&&opt.pit) T.pitIn.push(T.laps.length-1); } T.last=tRace; this.dirty=true; },
+  // a whole race object from a feed (laps of all teams so far); called again with every update
+  feed(race,nowFn,tr){ race.live=true; this.race=race; this.now=nowFn; this.pump=null; this.dirty=true; if(!this.active||this.tr!==tr){ this.tr=tr; this.active=true; App.livePrev=new Map(); App.liveDelay=null; App.liveSig=null; liveShow(); } },
   stop(){ this.active=false; this.pump=null; liveShow(); } };
+/* ---------- live feed from the Speedhive page ----------
+   tools/speedhive-live.js runs on the Speedhive session page, opens this player and posts the session data to it:
+   the result list on every poll and the lap list of each team whenever that team has crossed the line. */
+const Feed={origin:"https://speedhive.mylaps.com",raw:null,key:null,t0:0,at:0,trackId:null,tr:null,msg:m=>feedMsg(m)};
+function feedTrackId(name){ const q=new URLSearchParams(location.search).get("track"); if(q) return q; const n=(name||"").toLowerCase(); return /brno/.test(n)?"brno":/m[yý]t/.test(n)?"vysoke-myto":"most"; }
+async function feedMsg(m){
+  if(Feed.key!==m.key||m.full||!Feed.raw){ Feed.raw={data:m.data,competitors:{}}; Feed.key=m.key; }
+  Feed.raw.data=m.data; Object.assign(Feed.raw.competitors,m.competitors||{});
+  if(m.raceMs!=null&&isFinite(m.raceMs)){ Feed.t0=m.raceMs; Feed.at=m.at; }
+  // the result list may be a moment older or newer than a team's lap list: take laps and total time from the lap list
+  for(const c of m.data.l){ const k=Feed.raw.competitors[c.id], last=k&&k.results&&k.results[k.results.length-1]; if(last&&last.tTm){ c.tTm=last.tTm; if(last.ls!=null) c.ls=last.ls; } }
+  const race=Sources.fromSpeedhiveRaw(Feed.raw); race.pitsGiven=race.teams.some(T=>T.pitIn.length);
+  const id=feedTrackId(m.track); if(Feed.trackId!==id||!Feed.tr){ Feed.trackId=id; Feed.tr=await getJson("tracks/"+id+".json"); }
+  Live.feed(race,()=>Feed.t0+(Date.now()-Feed.at),Feed.tr);
+}
+window.addEventListener("message",e=>{ if(e.origin!==Feed.origin||!e.data||e.data.type!=="rr-live"||!e.data.data||!Array.isArray(e.data.data.l)) return; feedMsg(e.data).catch(err=>{ $("note").textContent="Live data se nepodařilo zpracovat: "+err.message; }); });
 function liveShow(){
   { const c=App.catalog||[], sr=$("simRace"); $("lwSim").hidden=!c.length; if(c.length&&!sr.options.length) sr.innerHTML=c.map(r=>`<option value="${esc(r.id)}">${esc((r.date?r.date+" · ":"")+(r.title||r.id))}</option>`).join(""); }
   const on=App.live&&Live.active; $("liveWait").hidden=!App.live||on; document.body.dataset.feed=on?"on":"off";
@@ -1294,11 +1312,11 @@ async function boot(){
   }catch(err){ const d=document.createElement("div"); d.className="booterr"; d.textContent="Závod se nepodařilo načíst: "+err.message; document.body.appendChild(d); return; }
   if(hashT) seekTo(+hashT[1]*1000); else if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
   requestAnimationFrame(tick); if(store.get("rr.strip","w")==="b") setStrip(true);
-  { const q=new URLSearchParams(location.search); if(q.get("mode")==="live"){ setMode(true); if(q.get("sim")) startSim(q.get("sim"),+q.get("at")||30,+q.get("x")||1).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); } }
+  { const q=new URLSearchParams(location.search); if(q.get("mode")==="live"){ setMode(true); if(q.get("feed")==="speedhive"&&window.opener){ $("evSub").textContent="Čeká na data z okna Speedhive"; try{ window.opener.postMessage({type:"rr-ready"},Feed.origin); }catch(_){} } if(q.get("sim")) startSim(q.get("sim"),+q.get("at")||30,+q.get("x")||1).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); } }
 }
 $("racePick").addEventListener("change",async e=>{ try{ history.replaceState(null,"","?race="+encodeURIComponent(e.target.value)); }catch(_){} try{ await loadRace(e.target.value); setPlaying(true); }catch(err){ $("note").textContent="Závod se nepodařilo načíst: "+err.message; } });
 boot();
-window.RaceReplay={App,Sources,buildModel,buildTrack,Live,seekTo};
+window.RaceReplay={App,Sources,buildModel,buildTrack,Live,Feed,seekTo};
 </script>
 </body>
 </html>

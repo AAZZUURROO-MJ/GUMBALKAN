@@ -28,6 +28,7 @@ Závod se přepíná v hlavičce přehrávače, nebo odkazem `?race=<id>`.
 | `tracks/*.json` | Okruhy: středová čára, boxová ulička, rychlostní profil. |
 | `tools/speedhive-download.js` | Stažení závodu ze Speedhive live timingu z konzole prohlížeče. |
 | `tools/casomeric-pdf.py` | Převod PDF výsledků časomíry casomeric.cz na data závodu. |
+| `tools/speedhive-live.js` | Vysílač pro live režim: spustí se v konzoli na stránce běžící session na Speedhive, otevře přehrávač a průběžně mu předává data. |
 | `tools/live-proxy-worker.js` | Prostředník pro live režim (Cloudflare Worker): čte Speedhive live timing za přehrávač, který na něj z prohlížeče přímo nesmí. |
 | `tools/orbits-pdf.py` | Převod PDF z časomíry MYLAPS Orbits (výsledky a časy kol všech týmů) na data závodu. |
 | `tools/build-standalone.py` | Složení přehrávače a jednoho závodu do jediného souboru. |
