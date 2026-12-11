@@ -424,8 +424,8 @@ const Sources={
    ===================================================================== */
 function buildTrack(tr){
   const C=tr.center,N=C.length,TF=tr.timeFrac,M=tr.pitLane.length;
-  // push the pit lane away from the main straight so cars in the pits read as separate from cars on track
-  const PL=tr.pitLane.map((p,i)=>{ let bd=1e18,bc=C[0]; for(const c of C){ const d=(c[0]-p[0])**2+(c[1]-p[1])**2; if(d<bd){bd=d;bc=c;} } const q=i/(M-1), amt=20*Math.min(1,Math.sin(Math.PI*q)*2.4), len=Math.hypot(p[0]-bc[0],p[1]-bc[1])||1; return [p[0]+(p[0]-bc[0])/len*amt,p[1]+(p[1]-bc[1])/len*amt]; });
+  // push the pit lane away from the main straight so cars in the pits read as separate from cars on track (not where the track file gives the lane exactly)
+  const PL=tr.pitLaneExact?tr.pitLane.map(p=>[p[0],p[1]]):tr.pitLane.map((p,i)=>{ let bd=1e18,bc=C[0]; for(const c of C){ const d=(c[0]-p[0])**2+(c[1]-p[1])**2; if(d<bd){bd=d;bc=c;} } const q=i/(M-1), amt=20*Math.min(1,Math.sin(Math.PI*q)*2.4), len=Math.hypot(p[0]-bc[0],p[1]-bc[1])||1; return [p[0]+(p[0]-bc[0])/len*amt,p[1]+(p[1]-bc[1])/len*amt]; });
   const at=f=>{ f=((f%1)+1)%1; const x=f*N,i=Math.floor(x),j=(i+1)%N,u=x-i; return [C[i][0]+(C[j][0]-C[i][0])*u,C[i][1]+(C[j][1]-C[i][1])*u]; };
   const tfOf=f=>{ const x=Math.min(Math.max(f,0),1)*N,i=Math.min(N-1,Math.floor(x)); return TF[i]+(TF[i+1]-TF[i])*(x-i); };
   const fOf=tf=>{ tf=Math.min(Math.max(tf,0),1); let lo=0,hi=N; while(hi-lo>1){ const m=(lo+hi)>>1; if(TF[m]<=tf) lo=m; else hi=m; } const d=TF[lo+1]-TF[lo]; return (lo+(d>0?(tf-TF[lo])/d:0))/N; };
@@ -439,7 +439,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.10";
+const VERSION="1.11";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
