@@ -439,7 +439,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.9";
+const VERSION="1.10";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -469,10 +469,12 @@ function buildModel(race,track){
     T.plan=new Array(n); T.pitMs=0; T.stops=0;
     const slot=((idx*7)%11)/11;
     T.qIn=Math.max(.04,track.qsf-.05-slot*.28); T.qOut=Math.min(.96,track.qsf+.05+slot*.28);
-    let prevIn=T.pitStart;
+    if(track.pitBoxQ){ T.qIn=T.qOut=track.pitBoxQ[0]+(track.pitBoxQ[1]-track.pitBoxQ[0])*slot; } // the track file says where along the pit lane the cars stand
+    const LAP=!!track.lineAfterPit; // the pit lane rejoins before the timing line: a stop is all inside one lap and the next lap is an ordinary one
+    let prevIn=T.pitStart&&!LAP;
     for(let i=0;i<n;i++){
       const L=T.laps[i],R=T.ref[i]; let out=prevIn,inn=T.pit[i],assumed=false;
-      if(T.pitStart&&i===0){ T.plan[i]={wait:true,out:true,inn:true,S:L,Tpx:0,D:0,Tpe:0,W:0,tf0:0,tf1:0,entryT:0}; prevIn=true; continue; }
+      if(T.pitStart&&i===0){ T.plan[i]={wait:true,out:true,inn:true,S:L,Tpx:0,D:0,Tpe:0,W:0,tf0:0,tf1:0,entryT:0}; prevIn=!LAP; continue; }
       const a0=i===0?T.off:T.c[i-1];
       const ts=!inn&&!out&&(src.trackStops||[]).find(x=>x.lap===i+1);
       if(ts){ // a known stop out on the circuit (crash, breakdown): drive there at race pace, stand, and reach the line only at the end of the lap
@@ -490,20 +492,20 @@ function buildModel(race,track){
         } else { // long: the car cannot continue – it waits for the tow, is towed to the pit lane and the rest of the lap is spent there
           const fq=.08+Math.max(0,track.entry-.16)*(h-Math.floor(h)), D=R*track.tfOf(fq), H=Math.max(120000,Math.min(360000,.3*X)), Tt=TOW_LAP_MS*(track.entry-fq);
           T.plan[i]={hold:true,incident:true,tow:true,out:false,inn:false,S:0,Tpx:0,D,Tpe:PIT_IN_MS,W:0,H,Tt,L,fq,tf0:0,tf1:track.tfOf(fq),entryT:D+H+Tt};
-          T.incidents=(T.incidents||0)+1; prevIn=true; continue;
+          T.incidents=(T.incidents||0)+1; prevIn=!LAP; continue;
         }
         T.incidents=(T.incidents||0)+1; prevIn=false; continue;
       }
       if(guessStops&&!inn&&!out&&i>0&&L>R+STOP_GUESS_MS){ inn=true; assumed=true; }
-      let Tpx=out?PIT_OUT_MS:0,Tpe=inn?PIT_IN_MS:0;
+      let Tpx=out?PIT_OUT_MS:0,Tpe=inn?(LAP?PIT_IN_MS+PIT_OUT_MS:PIT_IN_MS):0; // with the line after the pit lane the way out to the line belongs to the same lap
       const tf0=out?track.tfOf(track.exit):0, tf1=inn?track.tfOf(track.entry):1, Rt=R*(tf1-tf0);
       if(L-Tpx-Tpe<.5*Rt){ const k=Math.max(0,L-.5*Rt)/Math.max(1,Tpx+Tpe); Tpx*=k; Tpe*=k; }
       let S=0,W=0,D=L-Tpx-Tpe;
       const ex=L-Tpx-Tpe-Rt;
       if(ex>0&&(out||inn)){ if(out) S=ex; else W=ex; D=Rt; }
-      T.plan[i]={out,inn,assumed,S,Tpx,D,Tpe,W,tf0,tf1,entryT:S+Tpx+D};
+      T.plan[i]={out,inn,assumed,S,Tpx,D,Tpe,W,tf0,tf1,entryT:S+Tpx+D,ka:LAP?.4:.7};
       if(inn&&!redStop){ T.stops++; }
-      prevIn=inn;
+      prevIn=inn&&!LAP;
     }
     return T;
   });
@@ -566,10 +568,10 @@ function buildModel(race,track){
     }
     if(u<p.D||!p.inn){ s.mode="track"; s.f=track.fOf(p.tf0+(p.tf1-p.tf0)*Math.min(1,u/Math.max(1,p.D))); return s; }
     u-=p.D; s.mode="pit"; s.assumed=p.assumed; s.pitSince=a+p.entryT;
-    const A=p.W>0?p.Tpe*.7:p.Tpe;
+    const ka=p.ka||.7, A=p.W>0?p.Tpe*ka:p.Tpe;
     if(u<A) s.q=(p.W>0?T.qIn:track.qsf)*(u/Math.max(1,A));
     else if(u<A+p.W) s.q=T.qIn;
-    else s.q=T.qIn+(track.qsf-T.qIn)*Math.min(1,(u-A-p.W)/Math.max(1,p.Tpe*.3));
+    else s.q=T.qIn+(track.qsf-T.qIn)*Math.min(1,(u-A-p.W)/Math.max(1,p.Tpe*(1-ka)));
     return s;
   }
 
