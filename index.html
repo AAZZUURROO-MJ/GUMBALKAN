@@ -142,6 +142,9 @@ body.resizing .row{transition:none}
 .st.stop{background:#5a3b00;color:#ffd58a}
 .st.inc{background:#7a2bd6;color:#fff;font-size:10px;padding:3px 5px;letter-spacing:-.01em}
 .st.out{background:#3a1218;color:#ff9aa6}
+.st.late{background:#2a2f3a;color:#aab2c3}
+.row.late .badge,.row.late .name{filter:grayscale(1);opacity:.55}
+.car.late{filter:grayscale(1);opacity:.4}
 .st.fin{background:#fff;color:#111}
 .st.wait{background:var(--panel-3);color:var(--dim)}
 
@@ -248,7 +251,7 @@ dialog .btn.primary{background:#fff;color:#111}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px){
   /* header: two slim rows – race + icon buttons, then flag + clocks */
-  .top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:5px 6px;padding:6px 10px;min-height:0;align-items:center}
+  .top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:5px 6px;padding:6px 10px;min-height:0;align-items:center}
   .top .sp,.top .tool .lbl,.top .ev span{display:none}
   .top .ev,.top select.tool{grid-row:1;grid-column:1/4;min-width:0}
   .top .ev{padding:0}
@@ -261,6 +264,7 @@ dialog .btn.primary{background:#fff;color:#111}
   #flag{grid-row:2;grid-column:1} #mode{grid-row:2;grid-column:2}
   body[data-mode="live"] #mode{grid-column:1} #liveSw{grid-row:2;grid-column:2} #liveSw .l{display:none}
   body[data-mode="live"] .clock div+div{display:none}
+  body[data-mode="live"] #liveSw{grid-column:2/4;justify-self:start} body[data-mode="live"] .clock{grid-column:4/-1} body[data-mode="live"] #flag{display:none}
   .modesw{padding:1px} .modesw button{font-size:10.5px;padding:1px 7px}
   .chip{font-size:10.5px;padding:2px 8px}
   .clock{grid-row:2;grid-column:3/-1;justify-self:end;gap:8px}
@@ -297,9 +301,10 @@ dialog .btn.primary{background:#fff;color:#111}
 .modesw button:hover{color:#fff}
 .modesw button[aria-pressed="true"]{background:#fff;color:var(--accent)}
 .ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
-body[data-mode="live"]{--accent:#0a5ad6;--bg:#070c16;--panel:#0d1524;--panel-2:#121c2f;--panel-3:#18253d;--line:#22324f}
+body[data-mode="live"]{--accent:#0a5ad6;--bg:#0a1a3c;--panel:#0f2350;--panel-2:#142c62;--panel-3:#1c3876;--line:#2c4a8c;--faint:#6f83b3;--dim:#9db0dc}
+body[data-mode="live"] .side{background:radial-gradient(120% 90% at 60% 30%,#17367a 0%,#0e2454 60%,#0a1a3c 100%)}
 body[data-mode="live"] .modesw .ldot,.lw-tag .ldot{animation:blink 1.2s steps(2,start) infinite}
-body[data-mode="live"] #flag,body[data-mode="live"] #racePick,body[data-mode="live"] #btnLoad{display:none}
+body[data-mode="live"]:not([data-feed="on"]) #flag,body[data-mode="live"] #racePick,body[data-mode="live"] #btnLoad{display:none}
 body[data-mode="live"] .top .ev{display:flex!important}
 #liveSw{display:none}
 body[data-mode="live"] #liveSw{display:inline-flex}
@@ -315,7 +320,64 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
 .lw .btn{margin-top:6px;padding:7px 14px;border-radius:4px;background:var(--panel-3);border:1px solid var(--line);font-weight:600}
 .lw .btn:hover{background:var(--line)}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none!important}}
-@media (max-height:620px){ .watch{display:none} }
+/* ---------- camera, battles, stint, pit wall ---------- */
+.ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.camb{color:var(--faint);width:22px;height:24px;flex:none;display:grid;place-items:center}
+.camb:hover{color:var(--text)}
+.camb[aria-pressed="true"]{color:#5ccbff}
+@container board (max-width:500px){ .row .camb{display:none} }
+.camchip{position:absolute;right:14px;bottom:48px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:4px;background:rgba(20,22,29,.92);border:1px solid #2f7fb0;color:#9fdcff;font-family:var(--f-display);font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;max-width:60%}
+.camchip[hidden]{display:none}
+.camchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip{border-top:1px solid var(--line);display:flex;min-width:0}
+.strip .watch{border-top:0;flex:1 1 0;min-width:0}
+.strip .watch[hidden]{display:none}
+.striptabs{flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.striptabs button{flex:1;font-family:var(--f-display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11px;padding:4px 12px;color:var(--dim);text-align:left}
+.striptabs button[aria-pressed="true"]{background:var(--panel-3);color:var(--text)}
+.wcard .x{grid-column:1/-1;font-family:var(--f-num);font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard{flex:0 0 auto;min-width:210px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.bcard:hover{border-color:#566}
+.bcard .h{display:flex;align-items:baseline;gap:8px;font-family:var(--f-team);font-weight:900;font-size:15px;line-height:1}
+.bcard .h small{font-family:var(--f-display);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.bcard .c{display:flex;align-items:center;gap:5px;font-family:var(--f-num);font-size:11.5px;white-space:nowrap}
+.bcard .c .badge{padding:1px 5px}
+.bcard .c i{font-style:normal;color:var(--dim)}
+.bcard .n{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall{display:none;background:var(--panel);overflow:auto;padding:14px;gap:12px;align-content:start;min-width:0;min-height:0;container-type:inline-size}
+body[data-wall="1"] .board,body[data-wall="1"] .strip{display:none}
+body[data-wall="1"] .wall{display:grid}
+.main.h .wall{flex:0 0 var(--split);min-width:300px;max-width:calc(100% - 247px)}
+.main.v .wall{order:2;flex:1 1 0;min-height:130px}
+.wall h3{margin:6px 0 0;font-family:var(--f-display);font-weight:700;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.wall .empty{color:var(--dim);line-height:1.5}
+.wc{background:var(--panel-2);border:1px solid var(--line);border-left:4px solid var(--c,#888);border-radius:5px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.wc .p{font-family:var(--f-team);font-weight:900;font-size:44px;line-height:.9;grid-row:span 2;min-width:74px}
+.wc .n{font-family:var(--f-team);font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.wc .n .badge{font-size:13px;padding:1px 7px}
+.wc .camb{width:34px;height:34px;border:1px solid var(--line);border-radius:4px}
+.wc .camb .ic{width:19px;height:19px}
+.wc .sub{font-family:var(--f-num);font-size:13px;color:var(--dim);display:flex;gap:10px;align-items:center;grid-column:2/-1}
+.wc .rv{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;font-family:var(--f-num);font-size:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}
+.wc .rv small{font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.wc .rv .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc .rv .who em{font-style:normal;color:var(--dim);font-size:12px;margin-left:8px}
+.wc .rv b{font-weight:700;font-size:16px;text-align:right}
+.wc .rv .gain{color:var(--gain)} .wc .rv .loss{color:var(--loss)}
+.wc .ks{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.wc .ks div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wc .ks small{font-family:var(--f-display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.wc .ks b{font-family:var(--f-num);font-weight:700;font-size:16px;white-space:nowrap}
+@container (max-width:460px){ .wc .ks{grid-template-columns:repeat(3,minmax(0,1fr))} .wc .p{font-size:34px;min-width:56px} }
+.wall .blist{display:flex;flex-wrap:wrap;gap:8px}
+#btnWall[aria-pressed="true"]{background:#fff;color:var(--accent)}
+.lw-sim{margin-top:10px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;align-items:center;width:100%}
+.lw-sim small{font-family:var(--f-display);font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.lw-sim .f{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:13px;color:var(--dim)}
+.lw-sim select,.lw-sim input{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit;max-width:260px}
+.lw-sim input{width:64px}
+.lw-sim .btn{margin-top:0;background:var(--accent);border-color:transparent;color:#fff}
+@media (max-height:620px){ .strip{display:none} }
 @media (prefers-reduced-motion:reduce){.row{transition:none}.row.up,.row.down{animation:none}body[data-flag="r"] .chip .dot{animation:none}}
 </style>
 </head>
@@ -338,6 +400,7 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
   </div>
   <select class="tool" id="racePick" aria-label="Vybrat závod" hidden></select>
   <button class="tool" id="btnLayout" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17"/></svg><span class="lbl">Pod sebe</span></button>
+  <button class="tool" id="btnWall" type="button" aria-pressed="false" title="Režim na zeď v boxech: sledovaná auta, jejich soupeři a mapa přes celou obrazovku" aria-label="Režim na zeď v boxech"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/></svg><span class="lbl">Zeď</span></button>
   <button class="tool" id="btnLoad" type="button" title="Načíst data" aria-label="Načíst data"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg><span class="lbl">Načíst data</span></button>
   <div class="flagstrip"></div>
 </header>
@@ -349,8 +412,15 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
       <h2>Čekám na zdroj dat</h2>
       <p>Živý přenos zatím není připojený. Až poběží závod s&nbsp;časomírou na Speedhive, objeví se tady pořadí i mapa v&nbsp;reálném čase.</p>
       <button type="button" class="btn" id="lwBack">Zpět na záznam</button>
+      <div class="lw-sim" id="lwSim" hidden>
+        <small>Zkouška na záznamu</small>
+        <div class="f"><select id="simRace" aria-label="Závod pro zkoušku"></select></div>
+        <div class="f"><label>od minuty <input type="number" id="simAt" min="0" max="600" step="5" value="30"></label><label>rychlost <select id="simX"><option value="1">1× (jako naživo)</option><option value="5">5×</option><option value="20">20×</option></select></label></div>
+        <button type="button" class="btn" id="simGo">Spustit zkoušku</button>
+      </div>
     </div>
   </section>
+  <section class="wall" id="wall" aria-label="Zeď v boxech"></section>
   <section class="board" aria-label="Pořadí">
     <div class="board-tools">
       <div class="seg" role="group" aria-label="Filtr týmů">
@@ -372,12 +442,13 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
         <div class="tile"><small><span class="l">Nejrychlejší kolo</span><span class="s">Nejr. kolo</span></small><b id="tBest">–</b><span id="tBestWho"></span></div>
         <div class="tile"><small><span class="l">Na trati / v boxech</span><span class="s">Trať / box</span></small><b id="tCount">–</b></div>
       </div>
+      <button type="button" class="camchip" id="camChip" hidden title="Vypnout kameru"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg><span id="camTxt"></span>✕</button>
       <div class="zoom" role="group" aria-label="Přiblížení mapy"><button type="button" id="zOut" aria-label="Oddálit">−</button><button type="button" id="zReset">100 %</button><button type="button" id="zIn" aria-label="Přiblížit">+</button></div>
       <div class="key"><span id="spLo">Pomalu</span><i></i><span id="spHi">Rychle</span><span class="ver" id="ver"></span></div>
       <div class="note" id="note"></div>
       <div class="fbanner" id="fbanner"><span id="fbTxt"></span><small id="fbSub"></small></div>
       <aside class="detail" id="detail" aria-label="Detail týmu">
-        <div class="d-head"><span class="badge" id="dBadge"></span><h2 id="dName"></h2><button type="button" class="star" id="dStar" aria-pressed="false" aria-label="Sledovat tým">★</button><button type="button" id="dClose" aria-label="Zavřít detail">✕</button></div>
+        <div class="d-head"><span class="badge" id="dBadge"></span><h2 id="dName"></h2><button type="button" class="star" id="dStar" aria-pressed="false" aria-label="Sledovat tým">★</button><button type="button" class="camb" id="dCam" aria-pressed="false" aria-label="Kamera za autem" title="Kamera za autem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="dClose" aria-label="Zavřít detail">✕</button></div>
         <div class="d-stats" id="dStats"></div>
         <div class="d-charts">
           <h3>Časy kol</h3><svg id="chLap" viewBox="0 0 360 84" preserveAspectRatio="none"></svg>
@@ -386,7 +457,11 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
         <div class="d-laps"><table class="laps"><thead><tr><th>Kolo</th><th>Čas</th><th>Na nejlepší</th><th>Poz</th><th>Čas závodu</th></tr></thead><tbody id="dLaps"></tbody></table></div>
       </aside>
     </div>
-    <div class="watch" id="watch"></div>
+    <div class="strip">
+      <div class="striptabs" role="group" aria-label="Spodní panel"><button type="button" id="tabW" aria-pressed="true">Sledovaní</button><button type="button" id="tabB" aria-pressed="false" title="Nejzajímavější souboje">Souboje</button></div>
+      <div class="watch" id="watch"></div>
+      <div class="watch" id="battles" hidden></div>
+    </div>
   </section>
 </main>
 
@@ -482,12 +557,13 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.14";
+const VERSION="1.15";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
   // flags given with the race (confirmed) – detection below only fills in what is not given
   const guessStops=!race.pitsGiven; // a source that lists its pit stops is not second-guessed
+  const LIVE=!!race.live&&!race.finished; // a race in progress: after a team's last known crossing its position is a prediction
   const guessIncidents=race.longLaps==="incident"; // long laps without a pit stop are shown as a spin or minor accident out on the circuit
   const given=(race.flags||[]).map(f=>({kind:f.kind==="red"?"r":f.kind==="yellow"?"y":String(f.kind||"y")[0],a:f.from,b:f.to,note:f.note||"",known:true})).filter(w=>w.b>w.a);
   const teams=race.teams.map((src,idx)=>{
@@ -506,6 +582,8 @@ function buildModel(race,track){
     T.pace=all;
     T.ref=T.laps.map((_,i)=>{ const w=[]; for(let j=Math.max(0,i-10);j<=Math.min(n-1,i+10);j++) if(clean[j]) w.push(T.laps[j]); return w.length>=3?median(w):all; });
     T.clean=clean;
+    // expected time of the lap now being driven (live): median of the last 5 clean laps, of the current stint once it has two
+    { let lp=-1; for(let i=n-1;i>=0;i--) if(T.pit[i]){ lp=i; break; } const since=[],any=[]; for(let i=n-1;i>=0&&any.length<5;i--) if(clean[i]){ any.push(T.laps[i]); if(i>lp+1) since.push(T.laps[i]); } T.pred=since.length>=2?median(since):any.length?median(any):null; }
     // best lap prefix
     T.bestIdx=new Array(n); let bi=-1; for(let i=0;i<n;i++){ if(!(T.pitStart&&i===0)&&(bi<0||T.laps[i]<T.laps[bi])) bi=i; T.bestIdx[i]=bi; }
     // per-lap plan
@@ -553,10 +631,11 @@ function buildModel(race,track){
     return T;
   });
   const byNo=new Map(teams.map(T=>[T.no,T]));
+  const fieldPred=median(teams.filter(T=>T.pred).map(T=>T.pred))||135000; teams.forEach(T=>{ if(!T.pred) T.pred=fieldPred; });
   const started=teams.filter(T=>!T.dns);
   const end=Math.max(...started.map(T=>T.c[T.n-1]),60000);
   const winner=started.find(T=>T.cls==="1");
-  const leaderEnd=winner?winner.c[winner.n-1]:(Math.min(...started.filter(T=>T.classified).map(T=>T.c[T.n-1]).concat(end))||end);
+  const leaderEnd=LIVE?Infinity:winner?winner.c[winner.n-1]:(Math.min(...started.filter(T=>T.classified).map(T=>T.c[T.n-1]).concat(end))||end);
 
   const countAt=(T,t)=>{ const c=T.c; let lo=0,hi=T.n; while(lo<hi){ const m=(lo+hi)>>1; if(c[m]<=t) lo=m+1; else hi=m; } return lo; };
   const credited=(T,k)=>k+T.adjAt(k);
@@ -575,6 +654,7 @@ function buildModel(race,track){
     }
     if(k>=T.n){ // after the last crossing
       const u=t-T.c[T.n-1];
+      if(LIVE) return liveTail(s,T,u);
       if(T.classified){ s.mode="fin"; return s; }
       if(T.pit[T.n-1]){ s.mode=u<600000?"pit":"out"; s.q=T.qOut; s.pitSince=T.c[T.n-1]-T.plan[T.n-1].Tpe-T.plan[T.n-1].W; return s; }
       const sa=T.src.stoppedAt;
@@ -618,6 +698,17 @@ function buildModel(race,track){
     return s;
   }
 
+  // live, after the last known crossing: the car runs the lap at its expected pace and never passes the line on its own –
+  // it eases off just short of it until the real crossing arrives. From 10 % over the expected lap it is shown as delayed.
+  function liveTail(s,T,u){
+    const n=T.n;
+    if(T.pit[n-1]&&!track.lineAfterPit){ s.mode="pit"; s.q=track.qsf+(T.qOut-track.qsf)*Math.min(1,u/5000); s.pitSince=(n>1?T.c[n-2]:T.off)+T.plan[n-1].entryT; return s; }
+    const x=u/T.pred, g=x<.985?x:.985+.01*(1-Math.exp(-(x-.985)/.01));
+    s.f=track.fOf(g); s.pred=true;
+    if(x<1.1) s.mode="track"; else { s.mode="late"; s.lateSince=T.c[n-1]+1.1*T.pred; }
+    return s;
+  }
+
   function cmp(a,b){
     if(a.T.dns!==b.T.dns) return a.T.dns?1:-1;
     if(a.laps!==b.laps) return b.laps-a.laps;
@@ -654,7 +745,7 @@ function buildModel(race,track){
   // derived neutralisation / interruption windows
   function flags(){
     const step=10000, out=[]; let cur=null;
-    for(let t=step;t<leaderEnd;t+=step){
+    for(let t=step;t<Math.min(leaderEnd,end);t+=step){
       let run=0,inpit=0,slow=0,on=0;
       for(const T of started){ const s=stateOf(T,t); if(s.mode==="pit"){ run++; inpit++; } else if((s.mode==="track"||s.mode==="held")&&s.k<T.n){ run++; on++; if(s.k>0&&T.laps[s.k]>T.ref[s.k]*1.17&&!T.plan[s.k].inn&&!T.plan[s.k].out) slow++; } }
       let kind=run>=4&&inpit/run>=.55?"r":(on>=4&&slow/on>=.6?"y":null);
@@ -664,7 +755,7 @@ function buildModel(race,track){
     if(cur&&cur.kind) out.push(cur);
     return out.filter(w=>w.b-w.a>=(w.kind==="r"?120000:60000)).concat(given).sort((x,y)=>x.a-y.a);
   }
-  return {race,teams,byNo,end,leaderEnd,stateOf,standings,posAfter,flags:flags(),countAt,credited};
+  return {race,teams,byNo,end,leaderEnd,fieldPred,stateOf,standings,posAfter,flags:flags(),countAt,credited};
 }
 
 /* =====================================================================
@@ -682,6 +773,7 @@ let track=null; // set at boot: embedded in the standalone file, fetched from tr
 function teamColor(T){ const h=(T.idx*137.508+18)%360, l=[58,66,50,72][T.idx%4], s=[78,62,88][T.idx%3]; return {bg:`hsl(${h} ${s}% ${l}%)`,fg:l>=58?"#10121a":"#fff"}; }
 
 App.setRace=function(race,opt={}){
+  App.rec={race,tr:App.trackRaw};
   App.model=buildModel(race,track);
   const M=App.model;
   M.teams.forEach(T=>T.color=teamColor(T));
@@ -708,10 +800,11 @@ function buildRows(){
   const rows=$("rows"); rows.innerHTML=""; App.rowEls.clear();
   for(const T of App.model.teams){
     const r=document.createElement("div"); r.className="row"; r.tabIndex=0; r.dataset.no=T.no; r.setAttribute("role","button");
-    r.innerHTML=`<span class="pos"></span><span class="chg"></span><span class="badge" style="background:${T.color.bg};color:${T.color.fg}">${esc(T.no)}</span><span class="namebox"><span class="name">${esc(T.name)}<span class="pen" hidden></span></span><button type="button" class="star" aria-pressed="false" aria-label="Sledovat ${esc(T.name)}">★</button></span><span class="lapchip laps c-laps"></span><span class="st"></span><span class="t gap"></span><span class="t last c-last"></span><span class="t best c-best"></span>`;
+    r.innerHTML=`<span class="pos"></span><span class="chg"></span><span class="badge" style="background:${T.color.bg};color:${T.color.fg}">${esc(T.no)}</span><span class="namebox"><span class="name">${esc(T.name)}<span class="pen" hidden></span></span><button type="button" class="star" aria-pressed="false" aria-label="Sledovat ${esc(T.name)}">★</button><button type="button" class="camb" aria-pressed="false" aria-label="Kamera za ${esc(T.name)}" title="Kamera za autem">${CAM_ICO}</button></span><span class="lapchip laps c-laps"></span><span class="st"></span><span class="t gap"></span><span class="t last c-last"></span><span class="t best c-best"></span>`;
     const q=s=>r.querySelector(s);
-    const el={r,pen:q(".pen"),star:q(".star"),pos:q(".pos"),chg:q(".chg"),laps:q(".laps"),best:q(".best"),last:q(".last"),gap:q(".gap"),st:q(".st"),cache:{}};
+    const el={r,pen:q(".pen"),star:q(".star"),camb:q(".camb"),pos:q(".pos"),chg:q(".chg"),laps:q(".laps"),best:q(".best"),last:q(".last"),gap:q(".gap"),st:q(".st"),cache:{}};
     el.star.addEventListener("click",e=>{ e.stopPropagation(); toggleFollow(T.no); });
+    el.camb.addEventListener("click",e=>{ e.stopPropagation(); setCam(T.no); });
     r.addEventListener("click",()=>select(T.no));
     r.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); select(T.no); } });
     rows.appendChild(r); App.rowEls.set(T.no,el);
@@ -719,7 +812,7 @@ function buildRows(){
 }
 
 function buildMap(){
-  const m=$("map"); m.innerHTML=""; App.carEls.clear();
+  const m=$("map"); m.innerHTML=""; App.carEls.clear(); if(App.cam&&!App.model.byNo.has(App.cam)) App.cam=null; App.pitLoss=undefined;
   const vb=track.viewBox, padL=26, padR=70, padT=40, padB=24;
   App.vb={x:-padL,y:-padT,w:vb[2]+padL+padR,h:vb[3]+padT+padB};
   if(!App.view) App.view={k:1,cx:App.vb.x+App.vb.w/2,cy:App.vb.y+App.vb.h/2};
@@ -765,7 +858,7 @@ function applyView(){
   $("map").style.setProperty("--lbl",App.carScale);
 }
 function svgPoint(x,y){ const m=$("map"),pt=m.createSVGPoint(); pt.x=x; pt.y=y; return pt.matrixTransform(m.getScreenCTM().inverse()); }
-function zoomAt(p,f){ const V=App.view,k2=Math.min(8,Math.max(1,V.k*f)),r=V.k/k2; V.cx=p.x-(p.x-V.cx)*r; V.cy=p.y-(p.y-V.cy)*r; V.k=k2; applyView(); renderAll(true); }
+function zoomAt(p,f){ const V=App.view,k2=Math.min(8,Math.max(1,V.k*f)),r=V.k/k2; V.cx=p.x-(p.x-V.cx)*r; V.cy=p.y-(p.y-V.cy)*r; V.k=k2; if(App.cam) App.camK=k2; applyView(); renderAll(true); }
 function initZoom(){
   const m=$("map"), ptr=new Map(); let last=null, moved=0, pinch=0;
   m.addEventListener("wheel",e=>{ e.preventDefault(); zoomAt(svgPoint(e.clientX,e.clientY),Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018))); },{passive:false});
@@ -774,7 +867,7 @@ function initZoom(){
     if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(ptr.size===2){ const a=[...ptr.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(pinch>0&&d>0){ zoomAt(svgPoint((a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2),d/pinch); App.panned=true; } pinch=d; return; }
     const dx=e.clientX-last.x,dy=e.clientY-last.y; moved+=Math.abs(dx)+Math.abs(dy);
-    if(moved>5){ if(!App.panned){ App.panned=true; m.classList.add("pan"); try{ m.setPointerCapture(e.pointerId); }catch(_){} } const sc=m.getScreenCTM().a||1; App.view.cx-=dx/sc; App.view.cy-=dy/sc; applyView(); if(!App.playing) renderAll(true); }
+    if(moved>5){ if(!App.panned){ App.panned=true; if(App.cam) setCam(App.cam); m.classList.add("pan"); try{ m.setPointerCapture(e.pointerId); }catch(_){} } const sc=m.getScreenCTM().a||1; App.view.cx-=dx/sc; App.view.cy-=dy/sc; applyView(); if(!App.playing) renderAll(true); }
     last={x:e.clientX,y:e.clientY};
   });
   const up=e=>{ ptr.delete(e.pointerId); pinch=0; m.classList.remove("pan"); if(ptr.size===1){ const a=[...ptr.values()][0]; last={x:a.x,y:a.y}; } };
@@ -783,7 +876,7 @@ function initZoom(){
   const mid=()=>({x:App.view.cx,y:App.view.cy});
   $("zIn").addEventListener("click",()=>zoomAt(mid(),1.5));
   $("zOut").addEventListener("click",()=>zoomAt(mid(),1/1.5));
-  $("zReset").addEventListener("click",()=>{ App.view.k=1; applyView(); renderAll(true); });
+  $("zReset").addEventListener("click",()=>{ if(App.cam) setCam(App.cam); App.view.k=1; applyView(); renderAll(true); });
 }
 /* ---------- split between table and map ---------- */
 function applyLayout(){
@@ -817,7 +910,8 @@ function statusOf(s,t){
     case "held": return s.incident?{cls:"st inc",txt:(s.tow?"ODTAH ":"SMYK/NEHODA ")+fmtDur(t-s.heldSince),short:(s.tow?"ODTAH ":"NEHODA ")+fmtDur(t-s.heldSince),tip:s.tow?"Odtah do boxů po nehodě nebo poruše (odhad podle dlouhého kola bez zastávky v boxech)":"Pravděpodobně smyk nebo nehoda na trati (odhad podle dlouhého kola bez zastávky v boxech)"}:{cls:"st red",txt:"STOJÍ "+fmtDur(t-s.heldSince)};
     case "out": return {cls:"st out",txt:"ODSTOUPIL"};
     case "fin": return {cls:"st fin",txt:"CÍL"};
-    case "dns": return {cls:"st out",txt:"DNS"};
+    case "late": return {cls:"st late",txt:"ZDRŽENÍ "+fmtDur(t-s.lateSince),tip:"Tým měl podle svého tempa už projet cílem a průjezd zatím nepřišel (zastávka, smyk nebo porucha). Po průjezdu se stav opraví."};
+    case "dns": return App.model.race.live?{cls:"st",txt:""}:{cls:"st out",txt:"DNS"};
     default: { const n=s.T.stops?countStops(s):0; return {cls:"st",txt:n?n+"× box":""}; }
   }
 }
@@ -836,8 +930,9 @@ function renderBoard(st,t,force){
     const hidden=App.onlyFol&&!App.follow.has(T.no);
     const y=hidden?-1:vis++;
     if(c.y!==y){ c.y=y; el.r.style.transform=`translateY(${Math.max(0,y)*rowH}px)`; el.r.style.display=hidden?"none":""; }
-    setCls(el.r,c,"rc","row"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="out"||s.mode==="dns"?" gone":"")+(s.mode==="pit"?" inpit":"")+(el.r.classList.contains("up")?" up":"")+(el.r.classList.contains("down")?" down":""));
+    setCls(el.r,c,"rc","row"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="out"||s.mode==="dns"?" gone":"")+(s.mode==="pit"?" inpit":"")+(s.mode==="late"?" late":"")+(el.r.classList.contains("up")?" up":"")+(el.r.classList.contains("down")?" down":""));
     if(c.fol!==App.follow.has(T.no)){ c.fol=App.follow.has(T.no); el.star.setAttribute("aria-pressed",c.fol); }
+    if(c.cam!==(App.cam===T.no)){ c.cam=App.cam===T.no; el.camb.setAttribute("aria-pressed",c.cam); }
     setTxt(el.pos,c,"pos",T.dns?"–":String(s.pos));
     setTxt(el.chg,c,"chg",chTxt); setCls(el.chg,c,"chgc",chCls);
     setTxt(el.laps,c,"laps",T.dns?"":String(s.laps));
@@ -856,14 +951,20 @@ function renderBoard(st,t,force){
 }
 
 function renderMap(st){
+  if(App.cam){ // camera: ease the view towards the followed car before the dots are placed
+    const s=st.find(x=>x.T.no===App.cam), on=s&&(s.mode==="track"||s.mode==="held"||s.mode==="late"), inPit=s&&(s.mode==="pit"||s.mode==="wait");
+    if(on||inPit){ const p=on?track.at(s.f):track.pit(s.q), V=App.view, now=performance.now(), dt=Math.min(250,now-(App.camTs||now)), x0=V.cx, y0=V.cy, k0=V.k; App.camTs=now;
+      const a=1-Math.exp(-dt/200); V.k+=(App.camK-V.k)*(1-Math.exp(-dt/320)); V.cx+=(p[0]-V.cx)*a; V.cy+=(p[1]-V.cy)*a; applyView();
+      App.camMoving=Math.abs(V.cx-x0)+Math.abs(V.cy-y0)>.05||Math.abs(V.k-k0)>.002; } else App.camMoving=false;
+  }
   for(const s of st){
     const T=s.T, ce=App.carEls.get(T.no); if(!ce) continue; const c=ce.cache;
-    const show=s.mode==="track"||s.mode==="held"||s.mode==="pit"||s.mode==="wait";
+    const show=s.mode==="track"||s.mode==="held"||s.mode==="late"||s.mode==="pit"||s.mode==="wait";
     if(c.show!==show){ c.show=show; ce.g.style.display=show?"":"none"; }
     if(!show) continue;
-    const onTrack=s.mode==="track"||s.mode==="held", p=onTrack?track.at(s.f):track.pit(s.q);
+    const onTrack=s.mode==="track"||s.mode==="held"||s.mode==="late", p=onTrack?track.at(s.f):track.pit(s.q);
     ce.g.setAttribute("transform",`translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) scale(${App.carScale})`);
-    const cls="car"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="held"?" held":onTrack?"":" inpit");
+    const cls="car"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="held"?" held":s.mode==="late"?" late":onTrack?"":" inpit");
     if(c.cls!==cls){ c.cls=cls; ce.g.setAttribute("class",cls); if(App.follow.has(T.no)||App.sel===T.no) App.carLayer.appendChild(ce.g); }
   }
 }
@@ -871,12 +972,13 @@ function renderMap(st){
 function renderHud(st,t){
   const M=App.model;
   $("ckRace").textContent=fmtClock(t);
+  if(App.live) setTxt($("evSub"),App,"liveSub",["Live",App.liveView==="measured"&&App.liveDelay?"naměřeno, zpoždění "+fmtDur(App.liveDelay):"predikce",track.name].join(" · ")); else
   $("ckDay").textContent=App.day0!=null?fmtClock((App.day0+t)%86400000).padStart(8,"0"):"–";
   const lead=st[0]; $("lapNo").textContent=lead&&!lead.T.dns?String(lead.laps):"0";
   $("tLeader").textContent=lead&&!lead.T.dns?`#${lead.T.no} ${lead.T.name}`:"–";
   const ob=st.find(s=>s.overallBest);
   $("tBest").textContent=ob?fmtLap(ob.best):"–"; $("tBestWho").textContent=ob?`#${ob.T.no} · kolo ${ob.bestLapNo}`:"";
-  let on=0,pit=0; for(const s of st){ if(s.mode==="track"||s.mode==="held") on++; else if(s.mode==="pit"||s.mode==="wait") pit++; }
+  let on=0,pit=0; for(const s of st){ if(s.mode==="track"||s.mode==="held"||s.mode==="late") on++; else if(s.mode==="pit"||s.mode==="wait") pit++; }
   $("tCount").textContent=on+" / "+pit;
   const f=$("flag"); let fk="g",ft="Zelená",fb="",w=null;
   if(t>=M.leaderEnd){ fk="f"; ft="Šachovnice"; fb="Závod skončil"; }
@@ -884,6 +986,7 @@ function renderHud(st,t){
   else { w=M.flags.find(w=>t>=w.a&&t<w.b); if(w){ fk=w.kind==="r"?"r":"y"; ft=(fk==="r"?"Červená vlajka":"Žlutá")+(w.known?"":" (odhad)"); fb=fk==="r"?"Závod přerušen":"Neutralizace"; } }
   if(f.dataset.k!==fk+ft){ f.dataset.k=fk+ft; f.className="chip flag-"+fk; f.innerHTML='<span class="dot"></span>'+esc(ft); document.body.dataset.flag=fk; $("fbTxt").textContent=fb; }
   $("fbSub").textContent=w?`trvá ${fmtDur(t-w.a)} · ${fk==="r"?"restart":"konec"} v ${fmtClock(w.b)}${w.known?"":" (odhad)"}`:(fk==="f"?"vítěz projel cílem v "+fmtClock(M.leaderEnd):"");
+  { const ct=App.cam&&M.byNo.get(App.cam), txt=ct?`Kamera · #${ct.no} ${ct.name}`:""; if(App.camChipTxt!==txt){ App.camChipTxt=txt; $("camChip").hidden=!ct; $("camTxt").textContent=txt; } }
   const sk=$("seek"); if(!App.dragging) sk.value=Math.round(t/1000);
   sk.setAttribute("aria-valuetext",fmtClock(t));
 }
@@ -894,13 +997,74 @@ function renderWatch(st,t){
   if(w.dataset.k!==key){
     w.dataset.k=key; w.innerHTML="";
     if(!list.length){ w.innerHTML='<span class="empty">Hvězdičkou v tabulce označ týmy, které chceš sledovat. Objeví se tady a zvýrazní se na mapě.</span>'; return; }
-    for(const s of list){ const d=document.createElement("div"); d.className="wcard"; d.dataset.no=s.T.no; d.innerHTML=`<span class="p"></span><span class="n"><span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg};padding:1px 5px;margin-right:6px">${esc(s.T.no)}</span>${esc(s.T.name)}</span><span class="m"></span><span class="s"><span class="l"></span><span class="st"></span></span>`; d.addEventListener("click",()=>select(s.T.no)); w.appendChild(d); }
+    for(const s of list){ const d=document.createElement("div"); d.className="wcard"; d.dataset.no=s.T.no; d.innerHTML=`<span class="p"></span><span class="n"><span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg};padding:1px 5px;margin-right:6px">${esc(s.T.no)}</span>${esc(s.T.name)}</span><span class="m"></span><span class="s"><span class="l"></span><span class="st"></span></span><span class="x"></span>`; d.addEventListener("click",()=>select(s.T.no)); w.appendChild(d); }
   }
   for(const s of list){ const d=w.querySelector(`[data-no="${CSS.escape(s.T.no)}"]`); if(!d) continue;
     d.querySelector(".p").textContent=s.T.dns?"–":"P"+s.pos;
     d.querySelector(".m").textContent=s.T.dns?"nestartoval":`${s.laps} kol · ${s.pos===1?"lídr":gapTxt(s.gap)}`;
     d.querySelector(".l").textContent=s.last!=null?"posl. "+fmtLap(s.last):"";
     const so=statusOf(s,t), e=d.querySelector(".st"); e.className=so.cls; e.textContent=so.txt;
+    const sn=stintOf(s,t), rj=rejoinPos(s,st); d.querySelector(".x").textContent=sn?`stint ${fmtDur(sn.ms)} · ${sn.laps} ${sn.laps?lapsWord(sn.laps):"kol"}`+(rj?` · po zast. ≈ P${rj}`:""):"";
+  }
+}
+
+/* ---------- camera ---------- */
+const CAM_ICO='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>';
+function setCam(no){ App.cam=App.cam===no?null:no; if(App.cam){ App.camK=Math.max(App.view.k,3.2); App.camTs=null; App.camMoving=true; } renderAll(true); }
+
+/* ---------- stint, pit-stop loss, battles ---------- */
+// average of the last three clean laps before lap k
+function paceOf(T,k){ let n=0,sum=0; for(let i=Math.min(k,T.n)-1;i>=0&&n<3;i--) if(T.clean[i]){ sum+=T.laps[i]; n++; } return n?sum/n:null; }
+function stintOf(s,t){ const T=s.T; if(T.dns||s.mode==="out"||s.mode==="dns"||(s.k===0&&s.mode!=="track")) return null; let lp=-1; for(let i=Math.min(s.k,T.n)-1;i>=0;i--) if(T.pit[i]){ lp=i; break; } return {ms:Math.max(0,t-(lp>=0?T.c[lp]:0)),laps:s.k-(lp+1)}; }
+// what a stop usually costs: how much longer than a normal lap the laps with a stop (and the lap after) were, median of the field
+function pitLoss(){ if(App.pitLoss!==undefined) return App.pitLoss; const ex=[]; for(const T of App.model.teams){ const cl=T.laps.filter((_,i)=>T.clean[i]); if(cl.length<3) continue; const md=median(cl); T.pit.forEach((p,i)=>{ if(!p) return; let x=T.laps[i]-md; if(i+1<T.n&&!T.pit[i+1]) x+=Math.max(0,Math.min(60000,T.laps[i+1]-md)); if(x>20000&&x<900000) ex.push(x); }); } return App.pitLoss=ex.length>=3?median(ex):null; }
+// position the car would come back in if it stopped now
+function rejoinPos(s,st){ const loss=pitLoss(); if(!loss||s.mode!=="track"||s.k===0) return null; const prog=x=>x.laps+(x.mode==="track"||x.mode==="held"||x.mode==="late"?track.tfOf(x.f):0), ps=prog(s); let n=s.pos;
+  for(let i=st.indexOf(s)+1;i<st.length;i++){ const x=st[i]; if(x.T.dns||x.mode==="out"||x.mode==="dns") continue; const d=ps-prog(x); if(d<=0||d*(paceOf(x.T,x.k)||App.model.fieldPred||120000)<loss) n++; } return n; }
+// groups of cars next to each other in the order that are within 2.5 s, or closing fast enough to meet within 8 laps
+function findBattles(st,t){
+  const M=App.model; if(t<=0||t>=M.leaderEnd||M.flags.some(w=>t>=w.a&&t<w.b)) return [];
+  const act=s=>s.mode==="track"&&s.k>1, link=[];
+  for(let i=1;i<st.length;i++){ const b=st[i],a=st[i-1]; link[i]=null; if(!act(a)||!act(b)||!b.gap||b.gap.ms==null) continue;
+    const g=b.gap.ms, pa=paceOf(a.T,a.k), pb=paceOf(b.T,b.k), d=pa&&pb?pb-pa:0, eta=d<-150&&g>2500?g/-d:null; // d<0: the car behind is faster
+    if(g<=2500||(eta!=null&&eta<=8&&g<=25000)) link[i]={g,d,eta}; }
+  const out=[];
+  for(let i=1;i<st.length;i++){ if(!link[i]) continue; let j=i; while(j+1<st.length&&link[j+1]) j++; const cars=st.slice(i-1,j+1), ls=link.slice(i,j+1), minG=Math.min(...ls.map(l=>l.g));
+    out.push({cars,ls,score:(minG<=2500?60:30)+cars.length*8-cars[0].pos*1.2-minG/500+(cars.some(s=>App.follow.has(s.T.no))?40:0)}); i=j; }
+  return out.sort((a,b)=>b.score-a.score).slice(0,5);
+}
+const fmtS=ms=>(ms/1000).toFixed(1).replace(".",",")+" s";
+function battleHtml(B){
+  const c=B.cars, hot=B.ls.reduce((a,l,i)=>l.eta!=null&&(a<0||l.eta<B.ls[a].eta)?i:a,-1); let note;
+  if(hot>=0){ const l=B.ls[hot], n=Math.max(1,Math.round(l.eta)); note=`#${c[hot+1].T.no} stahuje #${c[hot].T.no} o ${fmtS(-l.d)}/kolo · sjedou se asi za ${n} ${lapsWord(n)}`; }
+  else { const l=B.ls.reduce((a,x)=>x.g<a.g?x:a); note=Math.abs(l.d)<150?"stejné tempo, těsně za sebou":l.d<0?"zadní je rychlejší o "+fmtS(-l.d)+"/kolo":"přední je rychlejší o "+fmtS(l.d)+"/kolo"; }
+  return `<div class="bcard" data-cam="${esc(c[hot>=0?hot+1:1].T.no)}" title="Klik: kamera za autem, které dotahuje"><span class="h">P${c[0].pos}–P${c[c.length-1].pos}<small>${c.length} ${c.length<5?"auta":"aut"}</small></span><span class="c">${c.map((s,i)=>(i?`<i>${fmtS(B.ls[i-1].g)}</i>`:"")+`<span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg}">${esc(s.T.no)}</span>`).join("")}</span><span class="n">${esc(note)}</span></div>`;
+}
+function renderBattles(st,t){
+  const wallOn=document.body.dataset.wall==="1", box=wallOn?$("wallB"):$("battles"); if(!box||(!wallOn&&box.hidden)) return;
+  const B=findBattles(st,t), html=B.length?B.map(battleHtml).join(""):'<span class="empty">Nejzajímavější souboje: teď se nikdo nenahání'+(App.model.flags.some(w=>t>=w.a&&t<w.b)?" (neutralizace)":"")+".</span>";
+  if(box._h!==html){ box._h=html; box.innerHTML=html; }
+}
+function setStrip(b){ App.strip=b?"b":"w"; store.set("rr.strip",App.strip); $("tabW").setAttribute("aria-pressed",!b); $("tabB").setAttribute("aria-pressed",!!b); $("watch").hidden=!!b; $("battles").hidden=!b; $("battles")._h=null; renderAll(true); }
+
+/* ---------- pit wall: followed cars, the cars around them, battles ---------- */
+function setWall(on){ document.body.dataset.wall=on?"1":"0"; $("btnWall").setAttribute("aria-pressed",!!on); App.wallKey=null;
+  try{ if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(_){}
+  renderAll(true); }
+function renderWall(st,t){
+  if(document.body.dataset.wall!=="1") return; const w=$("wall"), list=st.filter(s=>App.follow.has(s.T.no)), key=list.map(s=>s.T.no).join(",");
+  if(App.wallKey!==key){ App.wallKey=key;
+    w.innerHTML=(list.length?list.map(s=>`<div class="wc" data-no="${esc(s.T.no)}" style="--c:${s.T.color.bg}"><span class="p" data-f="p"></span><span class="n"><span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg}">${esc(s.T.no)}</span>${esc(s.T.name)}</span><button type="button" class="camb" data-cam="${esc(s.T.no)}" aria-pressed="false" aria-label="Kamera za autem" title="Kamera za autem">${CAM_ICO}</button><span class="sub"><span data-f="laps"></span><span class="st" data-f="st"></span></span>
+      <div class="rv"><small>Před</small><span class="who" data-f="aw"></span><b data-f="ag"></b><small>Za</small><span class="who" data-f="bw"></span><b data-f="bg"></b></div>
+      <div class="ks"><div><small>Poslední</small><b data-f="last"></b></div><div><small>Nejlepší</small><b data-f="best"></b></div><div><small>Stint</small><b data-f="stint"></b></div><div><small>Kol ve stintu</small><b data-f="sl"></b></div><div><small>Po zastávce</small><b data-f="rj"></b></div></div></div>`).join(""):'<p class="empty">Na zdi jsou auta označená hvězdičkou. Vypni režim Zeď, označ v tabulce týmy, které chceš sledovat, a zapni ho znovu.</p>')+'<h3>Nejzajímavější souboje</h3><div class="blist" id="wallB"></div>'; }
+  const trend=(me,other,ahead)=>{ const a=paceOf(me.T,me.k), b=paceOf(other.T,other.k); if(!a||!b||Math.abs(a-b)<100) return ""; const meFaster=a<b, closing=ahead?meFaster:!meFaster; return `<em class="${ahead?(closing?"gain":"loss"):(closing?"loss":"gain")}">${closing?"blíží se":"vzdaluje se"} o ${fmtS(Math.abs(a-b))}/kolo</em>`; };
+  for(const s of list){ const d=w.querySelector(`.wc[data-no="${CSS.escape(s.T.no)}"]`); if(!d) continue; const c=d._c||(d._c={}), set=(f,v,html)=>{ if(c[f]!==v){ c[f]=v; const e=d.querySelector(`[data-f="${f}"]`); if(html) e.innerHTML=v; else e.textContent=v; } };
+    const i=st.indexOf(s), a=i>0?st[i-1]:null, b=i+1<st.length&&!st[i+1].T.dns?st[i+1]:null, so=statusOf(s,t), sn=stintOf(s,t), rj=rejoinPos(s,st);
+    set("p",s.T.dns?"–":"P"+s.pos); set("laps",s.T.dns?"nestartoval":`${s.laps} ${lapsWord(s.laps)}`+(s.pos>1&&s.gapLead?" · na lídra "+gapTxt(s.gapLead):"")); const e=d.querySelector('[data-f="st"]'); if(c.sc!==so.cls+so.txt){ c.sc=so.cls+so.txt; e.className=so.cls; e.textContent=so.txt; }
+    set("aw",a?`#${esc(a.T.no)} ${esc(a.T.name)}${trend(s,a,true)}`:"vede závod",true); set("ag",a?gapTxt(s.gap):"");
+    set("bw",b?`#${esc(b.T.no)} ${esc(b.T.name)}${trend(s,b,false)}`:"–",true); set("bg",b?gapTxt(b.gap):"");
+    set("last",fmtLap(s.last)); set("best",fmtLap(s.best)); set("stint",sn?fmtDur(sn.ms):"–"); set("sl",sn?String(sn.laps):"–"); set("rj",rj?"≈ P"+rj:(s.mode==="pit"||s.mode==="wait"?"v boxech":"–"));
+    const cb=d.querySelector(".camb"); if(c.cam!==(App.cam===s.T.no)){ c.cam=App.cam===s.T.no; cb.setAttribute("aria-pressed",c.cam); }
   }
 }
 
@@ -942,7 +1106,7 @@ function buildDetail(){
 function renderDetail(st,t){
   const d=$("detail"), open=!!App.sel; if(d.classList.contains("open")!==open) d.classList.toggle("open",open); if(!open) return;
   const s=st.find(x=>x.T.no===App.sel); if(!s) return; const T=s.T;
-  $("dStar").setAttribute("aria-pressed",App.follow.has(T.no));
+  $("dStar").setAttribute("aria-pressed",App.follow.has(T.no)); $("dCam").setAttribute("aria-pressed",App.cam===T.no);
   let pitMs=0,stops=0; for(let i=0;i<Math.min(s.k+1,T.n);i++){ const p=T.plan[i]; if(i<s.k){ pitMs+=p.S+p.W; if(p.inn) stops++; } }
   const cleanDone=T.laps.filter((_,i)=>i<s.k&&T.clean[i]);
   const so=statusOf(s,t);
@@ -962,16 +1126,18 @@ function renderDetail(st,t){
 
 function renderAll(force){
   const M=App.model; if(!M) return; const t=App.t, st=M.standings(t); App.st=st;
+  if(M.race.live) liveSmooth(st);
   const now=performance.now();
   renderMap(st);
-  if(force||now-App.lastBoard>90){ App.lastBoard=now; renderBoard(st,t,force); renderHud(st,t); renderWatch(st,t); renderDetail(st,t); App.jumped=false; }
+  if(force||now-App.lastBoard>90){ App.lastBoard=now; renderBoard(st,t,force); renderHud(st,t); renderWatch(st,t); renderBattles(st,t); renderWall(st,t); renderDetail(st,t); App.jumped=false; }
 }
 
 /* ---------- transport ---------- */
 function setPlaying(p){ if(App.live) p=false; App.playing=p; const b=$("play"); b.textContent=p?"❚❚":"▶"; b.setAttribute("aria-label",p?"Pozastavit":"Přehrát"); App.lastTs=null; }
 function seekTo(t){ App.t=Math.min(Math.max(0,t),App.model.end); App.jumped=true; renderAll(true); }
 function tick(ts){
-  if(App.live){ const d=new Date(), c=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds()); if($("ckDay").textContent!==c) $("ckDay").textContent=c; }
+  if(App.live){ const d=new Date(), c=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds()); if($("ckDay").textContent!==c) $("ckDay").textContent=c; if(Live.active) liveTick(ts); }
+  else if(!App.playing&&App.cam&&App.camMoving) renderAll(false);
   else if(App.playing){ const dt=App.lastTs==null?0:Math.min(100,ts-App.lastTs); App.lastTs=ts; App.t+=dt*App.speed; if(App.t>=App.model.end){ App.t=App.model.end; setPlaying(false); } renderAll(false); }
   requestAnimationFrame(tick);
 }
@@ -982,14 +1148,87 @@ function buildSpeeds(){ const box=$("speeds"); box.innerHTML=""; for(const s of 
 const p2=n=>String(n).padStart(2,"0");
 function setMode(live){
   if(!!App.live===!!live) return;
-  if(live){ App.wasPlaying=App.playing; setPlaying(false); App.live=true; App.hdr=[$("evName").textContent,$("evSub").textContent]; $("evName").textContent="Gumbalkan Live"; $("evSub").textContent="Čeká na zdroj dat"; $("ckRace").textContent="–:––:––"; }
-  else { App.live=false; if(App.hdr){ $("evName").textContent=App.hdr[0]; $("evSub").textContent=App.hdr[1]; } renderAll(true); if(App.wasPlaying) setPlaying(true); }
-  document.body.dataset.mode=live?"live":"replay"; $("liveWait").hidden=!live;
+  if(live){ App.wasPlaying=App.playing; setPlaying(false); App.live=true; App.recT=App.t; }
+  else { App.live=false; if(App.model&&App.model.race.live&&App.rec){ showTrack(App.rec.tr); App.setRace(App.rec.race,{keepTime:true}); } else if(App.rec){ $("evName").textContent=App.rec.race.event||"Závod"; $("evSub").textContent=[App.rec.race.session,App.rec.race.date,track.name].filter(Boolean).join(" · "); }
+    App.t=App.recT||0; App.jumped=true; renderAll(true); if(App.wasPlaying) setPlaying(true); }
+  document.body.dataset.mode=live?"live":"replay";
   $("mRec").setAttribute("aria-pressed",!live); $("mLive").setAttribute("aria-pressed",!!live);
-  try{ const u=new URL(location.href); if(live) u.searchParams.set("mode","live"); else u.searchParams.delete("mode"); history.replaceState(null,"",u); }catch(_){}
+  liveShow();
+  try{ const u=new URL(location.href); if(live) u.searchParams.set("mode","live"); else { u.searchParams.delete("mode"); u.searchParams.delete("sim"); u.searchParams.delete("at"); u.searchParams.delete("x"); } history.replaceState(null,"",u); }catch(_){}
 }
-function setLiveView(v){ App.liveView=v==="measured"?"measured":"predict"; store.set("rr.liveView",App.liveView); $("lPred").setAttribute("aria-pressed",App.liveView==="predict"); $("lMeas").setAttribute("aria-pressed",App.liveView==="measured"); }
+
+/* ---------- live core ----------
+   A feed calls Live.start(), Live.team() and Live.cross() (one call per crossing of the timing line, in race time).
+   The race object grows with every crossing and the same model as in replay is rebuilt from it; the model predicts
+   the lap that is being driven. Two views: "predict" shows now, "measured" shows the race one lap back, measured only. */
+const Live={ active:false, race:null, dirty:false, lastBuild:0, pump:null,
+  start(meta,nowFn,tr){ this.tr=tr; this.race={format:"race-replay/1",live:true,pitsGiven:true,longLaps:"incident",teams:[]}; for(const k in meta) if(meta[k]!=null) this.race[k]=meta[k];
+    this.byNo=new Map(); this.now=nowFn; this.active=true; this.dirty=true; this.pump=null; App.livePrev=new Map(); App.liveDelay=null; App.liveSig=null; liveShow(); },
+  team(no,name){ no=String(no); let T=this.byNo.get(no); if(!T){ T={no,name:name||("#"+no),cls:"",laps:[],pitIn:[],startOffset:null,last:null}; this.byNo.set(no,T); this.race.teams.push(T); this.dirty=true; } else if(name&&T.name!==name){ T.name=name; this.dirty=true; } return T; },
+  // tRace: time of the crossing in ms from the start of the race. The first crossing of a team only sets its start offset.
+  cross(no,tRace,opt){ const T=this.team(no,opt&&opt.name); if(T.last==null) T.startOffset=tRace; else { if(tRace<=T.last) return; T.laps.push(Math.round(tRace-T.last)); if(opt&&opt.pit) T.pitIn.push(T.laps.length-1); } T.last=tRace; this.dirty=true; },
+  stop(){ this.active=false; this.pump=null; liveShow(); } };
+function liveShow(){
+  { const c=App.catalog||[], sr=$("simRace"); $("lwSim").hidden=!c.length; if(c.length&&!sr.options.length) sr.innerHTML=c.map(r=>`<option value="${esc(r.id)}">${esc((r.date?r.date+" · ":"")+(r.title||r.id))}</option>`).join(""); }
+  const on=App.live&&Live.active; $("liveWait").hidden=!App.live||on; document.body.dataset.feed=on?"on":"off";
+  if(on){ if(App.trackRaw!==Live.tr) showTrack(Live.tr); App.liveSig=null; liveApply(); $("evName").textContent=Live.race.event||"Gumbalkan Live"; App.liveSub=null; }
+  else if(App.live){ $("evName").textContent="Gumbalkan Live"; $("evSub").textContent="Čeká na zdroj dat"; App.liveSub=null; $("ckRace").textContent="–:––:––"; }
+}
+function liveApply(){
+  const M=buildModel(Live.race,track); M.teams.forEach(T=>T.color=teamColor(T));
+  const sig=M.teams.map(T=>T.no+"\u0001"+T.name).join("\u0002"); App.model=M; Live.dirty=false; Live.lastBuild=performance.now();
+  if(sig!==App.liveSig){ // the list of teams changed: rebuild the table and the map
+    App.liveSig=sig; const saved=store.get("rr.follow."+(M.race.event||""),null);
+    App.follow=new Set((saved||M.race.follow||[]).map(String).filter(no=>M.byNo.has(no))); if(App.sel&&!M.byNo.has(App.sel)) App.sel=null;
+    App.straight=straightFrac(); buildRows(); buildMap(); App.prevPos.clear(); App.chg.clear(); App.jumped=true; App.liveSelN=null;
+  }
+  if(App.sel){ const n=M.byNo.get(App.sel).n; if(n!==App.liveSelN){ App.liveSelN=n; buildDetail(); App.detailK=null; } }
+}
+function liveTick(ts){
+  if(Live.pump) Live.pump();
+  if(Live.dirty&&ts-Live.lastBuild>400) liveApply();
+  const M=App.model; let t=Live.now();
+  if(App.liveView==="measured"){ // one lap back: the delay follows the slowest usual lap in the field
+    let mx=0; for(const T of M.teams) if(!T.dns&&T.pred>mx&&T.pred<1.5*M.fieldPred) mx=T.pred;
+    const target=(mx||M.fieldPred)*1.1+5000, dt=App.lastTs==null?0:Math.min(1000,ts-App.lastTs);
+    if(App.liveDelay==null) App.liveDelay=target; else App.liveDelay+=Math.max(-.2*dt,Math.min(.2*dt,target-App.liveDelay));
+    t-=App.liveDelay;
+  }
+  App.lastTs=ts; App.t=Math.max(0,t); renderAll(false);
+}
+// part of the lap from the timing line to the end of the start/finish straight
+function straightFrac(){ const h=f=>{ const a=track.at(f),b=track.at(f+.004); return Math.atan2(b[1]-a[1],b[0]-a[0]); }, h0=h(0); let f=.012; for(;f<.3;f+=.004){ let d=Math.abs(h(f)-h0); if(d>Math.PI) d=2*Math.PI-d; if(d>.17) break; } return f; }
+// When a real crossing replaces a prediction, the car is not moved in one jump: the difference between where it was drawn
+// and where it really is gets driven off along the start/finish straight (over a longer stretch when the difference is big).
+function liveSmooth(st){
+  const P=App.livePrev||(App.livePrev=new Map());
+  for(const s of st){
+    const no=s.T.no, pv=P.get(no); let c=pv?pv.corr:null;
+    if(s.mode==="track"){
+      if(pv&&s.k>pv.k&&pv.pred&&App.liveView==="predict"&&!App.jumped){ const gap=s.f+1-pv.f; c=gap>0&&gap<.4?{gap,f0:s.f,fB:Math.min(.3,Math.max(App.straight-s.f,2.5*gap,.02)),k:s.k}:null; }
+      if(c&&c.k!==s.k) c=null;
+      if(c){ const x=Math.min(1,Math.max(0,(s.f-c.f0)/c.fB)); if(x>=1) c=null; else s.f-=c.gap*(1-x*x*(3-2*x)); }
+    } else c=null;
+    P.set(no,{k:s.k,f:s.f,pred:!!s.pred,corr:c});
+  }
+}
+// Test feed (no button for it): ?mode=live&sim=<race id>&at=<minutes>&x=<speed> plays a recorded race as if it were running now.
+async function startSim(id,atMin,rate){
+  const e=(App.catalog||[]).find(r=>r.id===id); if(!e) return;
+  const [raw,tr]=await Promise.all([getJson(e.file),getJson(e.trackFile||("tracks/"+(e.track||"most")+".json"))]); const R=Sources.fromAny(raw), ev=[];
+  for(const T of R.teams){ if(!(T.laps||[]).length) continue; let c=T.startOffset||0; ev.push({t:c,no:T.no}); const pit=new Set(T.pitIn||[]); T.laps.forEach((L,i)=>{ c+=L; ev.push({t:c,no:T.no,pit:pit.has(i)}); }); }
+  ev.sort((a,b)=>a.t-b.t); const w0=Date.now(), t0=atMin*60000, lat=x=>1500+((x.t*7919)%3000); let i=0;
+  Live.start({event:(e.title||R.event||"Závod")+" – zkouška",follow:e.follow||R.follow,pitsGiven:!!R.pitsGiven||R.teams.some(T=>(T.pitIn||[]).length),longLaps:R.longLaps||""},()=>t0+(Date.now()-w0)*rate,tr);
+  R.teams.forEach(T=>Live.team(T.no,T.name));
+  Live.pump=()=>{ const now=Live.now(); while(i<ev.length&&ev[i].t+lat(ev[i])<=now){ const x=ev[i++]; Live.cross(x.no,x.t,x); } }; Live.pump(); liveApply();
+}
+function setLiveView(v){ App.liveView=v==="measured"?"measured":"predict"; App.jumped=true; App.livePrev=new Map(); App.liveDelay=null; store.set("rr.liveView",App.liveView); $("lPred").setAttribute("aria-pressed",App.liveView==="predict"); $("lMeas").setAttribute("aria-pressed",App.liveView==="measured"); }
 setLiveView(store.get("rr.liveView","predict")); $("lPred").addEventListener("click",()=>setLiveView("predict")); $("lMeas").addEventListener("click",()=>setLiveView("measured"));
+$("tabW").addEventListener("click",()=>setStrip(false)); $("tabB").addEventListener("click",()=>setStrip(true));
+for(const id of ["battles","wall"]) $(id).addEventListener("click",e=>{ const b=e.target.closest("[data-cam]"); if(b){ e.stopPropagation(); if(App.cam!==b.dataset.cam||b.classList.contains("camb")) setCam(b.dataset.cam); } });
+$("camChip").addEventListener("click",()=>{ if(App.cam) setCam(App.cam); });
+$("btnWall").addEventListener("click",()=>setWall(document.body.dataset.wall!=="1"));
+$("simGo").addEventListener("click",()=>{ const id=$("simRace").value, at=Math.max(0,+$("simAt").value||0), x=+$("simX").value||1; try{ const u=new URL(location.href); u.searchParams.set("mode","live"); u.searchParams.set("sim",id); u.searchParams.set("at",at); u.searchParams.set("x",x); history.replaceState(null,"",u); }catch(_){} startSim(id,at,x).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); });
 $("mRec").addEventListener("click",()=>setMode(false)); $("mLive").addEventListener("click",()=>setMode(true)); $("lwBack").addEventListener("click",()=>setMode(false));
 
 /* ---------- wiring ---------- */
@@ -1001,7 +1240,7 @@ $("fAll").addEventListener("click",()=>{ App.onlyFol=false; $("fAll").setAttribu
 $("fFol").addEventListener("click",()=>{ App.onlyFol=true; $("fAll").setAttribute("aria-pressed",false); $("fFol").setAttribute("aria-pressed",true); renderAll(true); });
 $("gapMode").addEventListener("click",()=>{ App.gapMode=App.gapMode==="int"?"lead":"int"; store.set("rr.gap",App.gapMode); $("gapMode").textContent=App.gapMode==="int"?"Na předch. ⇄":"Na prvního ⇄"; renderAll(true); });
 $("dClose").addEventListener("click",()=>{ App.sel=null; renderAll(true); });
-$("dStar").addEventListener("click",()=>{ if(App.sel) toggleFollow(App.sel); });
+$("dStar").addEventListener("click",()=>{ if(App.sel) toggleFollow(App.sel); }); $("dCam").addEventListener("click",()=>{ if(App.sel) setCam(App.sel); });
 document.addEventListener("keydown",e=>{
   if(e.target.matches("input,button,.row")&&e.key===" ") return;
   if(e.key===" "){ e.preventDefault(); $("play").click(); }
@@ -1026,7 +1265,7 @@ buildSpeeds();
    Standalone file: race and track are embedded in the two JSON script tags.
    Hosted: races/index.json lists the races; each entry points to a race file and a track file. */
 function showTrack(tr){
-  track=buildTrack(tr); App.view=null;
+  track=buildTrack(tr); App.trackRaw=tr; App.view=null;
   $("ver").textContent="v"+VERSION; const sp=track.speedKmh; $("spLo").textContent=Math.min(...sp)+" km/h"; $("spHi").textContent=Math.max(...sp)+" km/h";
   $("note").textContent="Průjezdy cílem a pořadí jsou z měření. Poloha uvnitř kola je dopočítaná z rychlostního profilu okruhu, stejného pro všechny týmy.";
 }
@@ -1054,12 +1293,12 @@ async function boot(){
     }
   }catch(err){ const d=document.createElement("div"); d.className="booterr"; d.textContent="Závod se nepodařilo načíst: "+err.message; document.body.appendChild(d); return; }
   if(hashT) seekTo(+hashT[1]*1000); else if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
-  requestAnimationFrame(tick);
-  if(new URLSearchParams(location.search).get("mode")==="live") setMode(true);
+  requestAnimationFrame(tick); if(store.get("rr.strip","w")==="b") setStrip(true);
+  { const q=new URLSearchParams(location.search); if(q.get("mode")==="live"){ setMode(true); if(q.get("sim")) startSim(q.get("sim"),+q.get("at")||30,+q.get("x")||1).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); } }
 }
 $("racePick").addEventListener("change",async e=>{ try{ history.replaceState(null,"","?race="+encodeURIComponent(e.target.value)); }catch(_){} try{ await loadRace(e.target.value); setPlaying(true); }catch(err){ $("note").textContent="Závod se nepodařilo načíst: "+err.message; } });
 boot();
-window.RaceReplay={App,Sources,buildModel,buildTrack};
+window.RaceReplay={App,Sources,buildModel,buildTrack,Live,seekTo};
 </script>
 </body>
 </html>
