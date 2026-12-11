@@ -1312,7 +1312,7 @@ async function boot(){
   }catch(err){ const d=document.createElement("div"); d.className="booterr"; d.textContent="Závod se nepodařilo načíst: "+err.message; document.body.appendChild(d); return; }
   if(hashT) seekTo(+hashT[1]*1000); else if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
   requestAnimationFrame(tick); if(store.get("rr.strip","w")==="b") setStrip(true);
-  { const q=new URLSearchParams(location.search); if(q.get("mode")==="live"){ setMode(true); if(q.get("feed")==="speedhive"&&window.opener){ $("evSub").textContent="Čeká na data z okna Speedhive"; try{ window.opener.postMessage({type:"rr-ready"},Feed.origin); }catch(_){} } if(q.get("sim")) startSim(q.get("sim"),+q.get("at")||30,+q.get("x")||1).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); } }
+  { const q=new URLSearchParams(location.search); if(q.get("mode")==="live"){ setMode(true); { const host=window.opener||(window.parent!==window?window.parent:null); if(q.get("feed")==="speedhive"&&host){ $("evSub").textContent="Čeká na data z okna Speedhive"; try{ host.postMessage({type:"rr-ready"},Feed.origin); }catch(_){} } } if(q.get("sim")) startSim(q.get("sim"),+q.get("at")||30,+q.get("x")||1).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); } }
 }
 $("racePick").addEventListener("change",async e=>{ try{ history.replaceState(null,"","?race="+encodeURIComponent(e.target.value)); }catch(_){} try{ await loadRace(e.target.value); setPlaying(true); }catch(err){ $("note").textContent="Závod se nepodařilo načíst: "+err.message; } });
 boot();
