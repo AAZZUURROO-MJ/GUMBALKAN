@@ -251,7 +251,7 @@ dialog .btn.primary{background:#fff;color:#111}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px){
   /* header: two slim rows – race + icon buttons, then flag + clocks */
-  .top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:5px 6px;padding:6px 10px;min-height:0;align-items:center}
+  .top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:5px 6px;padding:6px 10px;min-height:0;align-items:center}
   .top .sp,.top .tool .lbl,.top .ev span{display:none}
   .top .ev,.top select.tool{grid-row:1;grid-column:1/4;min-width:0}
   .top .ev{padding:0}
@@ -304,7 +304,7 @@ dialog .btn.primary{background:#fff;color:#111}
 body[data-mode="live"]{--accent:#0a5ad6;--bg:#0a1a3c;--panel:#0f2350;--panel-2:#142c62;--panel-3:#1c3876;--line:#2c4a8c;--faint:#6f83b3;--dim:#9db0dc}
 body[data-mode="live"] .side{background:radial-gradient(120% 90% at 60% 30%,#17367a 0%,#0e2454 60%,#0a1a3c 100%)}
 body[data-mode="live"] .modesw .ldot,.lw-tag .ldot{animation:blink 1.2s steps(2,start) infinite}
-body[data-mode="live"]:not([data-feed="on"]) #flag,body[data-mode="live"] #racePick,body[data-mode="live"] #btnLoad{display:none}
+body[data-mode="live"]:not([data-feed="on"]) #flag,body[data-mode="live"] #racePick{display:none}
 body[data-mode="live"] .top .ev{display:flex!important}
 #liveSw{display:none}
 body[data-mode="live"] #liveSw{display:inline-flex}
@@ -320,13 +320,54 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
 .lw .btn{margin-top:6px;padding:7px 14px;border-radius:4px;background:var(--panel-3);border:1px solid var(--line);font-weight:600}
 .lw .btn:hover{background:var(--line)}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none!important}}
+/* ---------- settings menu ---------- */
+.setmenu{position:absolute;right:10px;top:calc(100% + 6px);z-index:40;min-width:230px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:6px;display:flex;flex-direction:column;gap:2px}
+.setmenu[hidden]{display:none}
+.setmenu small{font-family:var(--f-display);font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 10px 2px}
+.setmenu .mi{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;padding:8px 10px;border-radius:4px;font-size:13.5px;color:var(--text)}
+.setmenu .mi:hover{background:var(--panel-3)}
+.setmenu .mi em{font-style:normal;color:var(--dim);font-size:12px}
+#btnSet[aria-expanded="true"]{background:rgba(0,0,0,.25)}
+/* map on the left: swap the two panes */
+.main.h.swap .side{order:1} .main.h.swap .splitbar{order:2} .main.h.swap .board,.main.h.swap .wall{order:3;border-right:0}
+.main.v.swap .side{order:3} .main.v.swap .board,.main.v.swap .wall{order:0}
+/* ---------- battles: bracket in the table, selected battle, map ---------- */
+.row .chg{position:relative}
+.row{--bt:#5b8cff}
+.row.bsel{--bt:#ff9d2e;background:rgba(255,157,46,.15)}
+.row.bsel:hover{background:rgba(255,157,46,.22)}
+.row.bt-a::before,.row.bt-m::before,.row.bt-z::before{content:"";position:absolute;left:9px;width:6px;border-left:2px solid var(--bt);pointer-events:none}
+.row.bt-a::before{top:50%;bottom:-1px;border-top:2px solid var(--bt);border-top-left-radius:5px}
+.row.bt-m::before{top:0;bottom:-1px}
+.row.bt-z::before{top:0;bottom:50%;border-bottom:2px solid var(--bt);border-bottom-left-radius:5px}
+.row.bt-a{z-index:2}
+.row.bt-a .chg::after{content:"";position:absolute;left:-38px;top:calc(50% + var(--row-h)/2 - 8px);width:16px;height:16px;border-radius:50%;background:var(--bt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 4l11 11M19 4L8 15M13.5 17.5l4-4M10.5 17.5l-4-4M4.5 19.5l2.5-2.5M19.5 19.5L17 17'/%3E%3C/svg%3E") center/11px no-repeat;box-shadow:0 0 0 2px var(--panel);pointer-events:none}
+.bcard.on{border-color:#ff9d2e;box-shadow:inset 0 0 0 1px #ff9d2e}
+.bcard.keep{border-style:dashed;opacity:.75}
+.bcard .h small b{color:#ff9d2e;font-weight:700}
+.bcard .c .pit{font-size:9.5px;font-weight:700;color:var(--pit);margin-left:-2px}
+.car .sw{display:none}
+.car.bt .sw{display:block}
+.car.bt .tag{display:block}
+.car.bt circle.d{stroke:#ff9d2e;stroke-width:2.6}
+.btarc{fill:none;stroke:#ff9d2e;stroke-opacity:.3;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* ---------- speed made visible: streak behind the car, ring when braking ---------- */
+.trail{fill:none;stroke-linecap:round;stroke-opacity:.5;pointer-events:none}
+.car .bk{display:none;fill:none;stroke:#ff3b30;stroke-width:3;stroke-opacity:.9}
+.car.brk .bk{display:block}
+/* ---------- detail charts: readout under the cursor ---------- */
+.d-charts{position:relative}
+.chtip{position:absolute;right:0;top:0;font-family:var(--f-num);font-size:11.5px;color:var(--text);background:var(--panel-3);border-radius:3px;padding:2px 7px;white-space:nowrap;pointer-events:none}
+.chtip:empty{display:none}
+.d-charts svg{cursor:crosshair}
 /* ---------- camera, battles, stint, pit wall ---------- */
 .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .camb{color:var(--faint);width:22px;height:24px;flex:none;display:grid;place-items:center}
 .camb:hover{color:var(--text)}
-.camb[aria-pressed="true"]{color:#5ccbff}
+.camb[aria-pressed="true"]{color:#ff9d2e}
+.camb[aria-pressed="true"] .ic{fill:currentColor}
 @container board (max-width:500px){ .row .camb{display:none} }
-.camchip{position:absolute;right:14px;bottom:48px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:4px;background:rgba(20,22,29,.92);border:1px solid #2f7fb0;color:#9fdcff;font-family:var(--f-display);font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;max-width:60%}
+.camchip{position:absolute;right:14px;bottom:48px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:4px;background:rgba(20,22,29,.92);border:1px solid #b56a14;color:#ffc27a;font-family:var(--f-display);font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;max-width:60%}
 .camchip[hidden]{display:none}
 .camchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strip{border-top:1px solid var(--line);display:flex;min-width:0}
@@ -355,7 +396,7 @@ body[data-wall="1"] .wall{display:grid}
 .wc .p{font-family:var(--f-team);font-weight:900;font-size:44px;line-height:.9;grid-row:span 2;min-width:74px}
 .wc .n{font-family:var(--f-team);font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
 .wc .n .badge{font-size:13px;padding:1px 7px}
-.wc .camb{width:34px;height:34px;border:1px solid var(--line);border-radius:4px}
+.wc .camb{width:34px;height:34px}
 .wc .camb .ic{width:19px;height:19px}
 .wc .sub{font-family:var(--f-num);font-size:13px;color:var(--dim);display:flex;gap:10px;align-items:center;grid-column:2/-1}
 .wc .rv{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;font-family:var(--f-num);font-size:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}
@@ -399,9 +440,15 @@ body[data-wall="1"] .wall{display:grid}
     <div><small>Hodiny</small><b id="ckDay">--:--:--</b></div>
   </div>
   <select class="tool" id="racePick" aria-label="Vybrat závod" hidden></select>
-  <button class="tool" id="btnLayout" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17"/></svg><span class="lbl">Pod sebe</span></button>
   <button class="tool" id="btnWall" type="button" aria-pressed="false" title="Režim na zeď v boxech: sledovaná auta, jejich soupeři a mapa přes celou obrazovku" aria-label="Režim na zeď v boxech"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/></svg><span class="lbl">Zeď</span></button>
-  <button class="tool" id="btnLoad" type="button" title="Načíst data" aria-label="Načíst data"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg><span class="lbl">Načíst data</span></button>
+  <button class="tool" id="btnSet" type="button" aria-haspopup="true" aria-expanded="false" title="Nastavení" aria-label="Nastavení"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span class="lbl">Nastavení</span></button>
+  <div class="setmenu" id="setMenu" hidden>
+    <small>Rozložení</small>
+    <button type="button" class="mi" id="btnLayout"><span class="lbl">Pod sebe</span><em id="layNow"></em></button>
+    <button type="button" class="mi" id="btnSide"><span class="lbl">Mapa vlevo</span><em id="sideNow"></em></button>
+    <small>Data</small>
+    <button type="button" class="mi" id="btnLoad"><span>Načíst data ze souboru…</span></button>
+  </div>
   <div class="flagstrip"></div>
 </header>
 
@@ -450,7 +497,7 @@ body[data-wall="1"] .wall{display:grid}
       <aside class="detail" id="detail" aria-label="Detail týmu">
         <div class="d-head"><span class="badge" id="dBadge"></span><h2 id="dName"></h2><button type="button" class="star" id="dStar" aria-pressed="false" aria-label="Sledovat tým">★</button><button type="button" class="camb" id="dCam" aria-pressed="false" aria-label="Kamera za autem" title="Kamera za autem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="dClose" aria-label="Zavřít detail">✕</button></div>
         <div class="d-stats" id="dStats"></div>
-        <div class="d-charts">
+        <div class="d-charts"><div class="chtip" id="chTip"></div>
           <h3>Časy kol</h3><svg id="chLap" viewBox="0 0 360 84" preserveAspectRatio="none"></svg>
           <h3>Pozice</h3><svg id="chPos" viewBox="0 0 360 84" preserveAspectRatio="none"></svg>
         </div>
@@ -557,7 +604,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.16";
+const VERSION="1.17";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -755,7 +802,7 @@ function buildModel(race,track){
     if(cur&&cur.kind) out.push(cur);
     return out.filter(w=>w.b-w.a>=(w.kind==="r"?120000:60000)).concat(given).sort((x,y)=>x.a-y.a);
   }
-  return {race,teams,byNo,end,leaderEnd,fieldPred,stateOf,standings,posAfter,flags:flags(),countAt,credited};
+  return {race,teams,byNo,end,leaderEnd,fieldPred,stateOf,standings,gapTo,posAfter,flags:flags(),countAt,credited};
 }
 
 /* =====================================================================
@@ -812,7 +859,7 @@ function buildRows(){
 }
 
 function buildMap(){
-  const m=$("map"); m.innerHTML=""; App.carEls.clear(); if(App.cam&&!App.model.byNo.has(App.cam)) App.cam=null; App.pitLoss=undefined;
+  const m=$("map"); m.innerHTML=""; App.carEls.clear(); if(App.cam&&!App.model.byNo.has(App.cam)) App.cam=null; App.pitLoss=undefined; if(App.battle&&!App.battle.nos.every(n=>App.model.byNo.has(n))) App.battle=null; if(App.battleKeep&&!App.battleKeep.nos.every(n=>App.model.byNo.has(n))) App.battleKeep=null;
   const vb=track.viewBox, padL=26, padR=70, padT=40, padB=24;
   App.vb={x:-padL,y:-padT,w:vb[2]+padL+padR,h:vb[3]+padT+padB};
   if(!App.view) App.view={k:1,cx:App.vb.x+App.vb.w/2,cy:App.vb.y+App.vb.h/2};
@@ -831,6 +878,8 @@ function buildMap(){
   const c=track.at(.03); svg("path",{d:"M-7,-5L5,0L-7,5Z",fill:"#fff",opacity:.75,transform:`translate(${c[0]+nx*-22},${c[1]+ny*-22}) rotate(${Math.atan2(track.at(.034)[1]-c[1],track.at(.034)[0]-c[0])*180/Math.PI})`},m);
   const t1=svg("text",{x:a[0]-30,y:a[1]+30,class:"maplbl"},m); t1.textContent=track.startFinishApprox?"Start / cíl (přibližně)":"Start / cíl";
   const pm=track.pit(.5); const t2=svg("text",{x:pm[0]-14,y:pm[1]-16,class:"maplbl"},m); t2.textContent="Boxy";
+  { const sp=track.speedKmh; App.spLo=Math.min(...sp); App.spHi=Math.max(...sp); }
+  App.btArc=svg("path",{class:"btarc",d:""},m); App.trailLayer=svg("g",{},m);
   App.carLayer=svg("g",{},m);
   for(const T of App.model.teams){
     if(T.dns) continue;
@@ -838,11 +887,14 @@ function buildMap(){
     const tag=svg("g",{class:"tag",transform:"translate(18,-23)"},g);
     const label=T.name.length>18?T.name.slice(0,17)+"…":T.name, w=label.length*7.3+14;
     svg("rect",{x:0,y:-8,width:w,height:16,rx:3},tag); const tt=svg("text",{x:6,y:.5},tag); tt.textContent=label;
+    svg("circle",{class:"bk",r:18.5},g);
     svg("circle",{class:"d",r:14.5,fill:T.color.bg},g);
     const tx=svg("text",{fill:T.color.fg},g); tx.textContent=T.no;
     const ti=svg("title",{},g); ti.textContent=`#${T.no} ${T.name}`;
+    const sw=svg("g",{class:"sw",transform:"translate(-13,-13)"},g); svg("circle",{r:7.5,fill:"#ff9d2e",stroke:"rgba(0,0,0,.5)","stroke-width":1},sw); svg("path",{d:"M-3.6,-3.6L3,3M3.6,-3.6L-3,3M1.6,4.2L4.2,1.6M-1.6,4.2L-4.2,1.6",fill:"none",stroke:"#111","stroke-width":1.4,"stroke-linecap":"round"},sw);
     g.addEventListener("click",()=>{ if(!App.panned) select(T.no); });
-    App.carEls.set(T.no,{g,cache:{}});
+    const trail=svg("path",{class:"trail",stroke:T.color.bg,d:""},App.trailLayer);
+    App.carEls.set(T.no,{g,trail,cache:{}});
   }
 }
 
@@ -858,7 +910,7 @@ function applyView(){
   $("map").style.setProperty("--lbl",App.carScale);
 }
 function svgPoint(x,y){ const m=$("map"),pt=m.createSVGPoint(); pt.x=x; pt.y=y; return pt.matrixTransform(m.getScreenCTM().inverse()); }
-function zoomAt(p,f){ const V=App.view,k2=Math.min(8,Math.max(1,V.k*f)),r=V.k/k2; V.cx=p.x-(p.x-V.cx)*r; V.cy=p.y-(p.y-V.cy)*r; V.k=k2; if(App.cam) App.camK=k2; applyView(); renderAll(true); }
+function zoomAt(p,f){ const V=App.view,k2=Math.min(8,Math.max(1,V.k*f)),r=V.k/k2; V.cx=p.x-(p.x-V.cx)*r; V.cy=p.y-(p.y-V.cy)*r; if(App.battle){ App.btK=Math.min(3,Math.max(.35,(App.btK||1)*f)); App.camMoving=true; renderAll(true); return; } V.k=k2; if(App.cam) App.camK=k2; applyView(); renderAll(true); }
 function initZoom(){
   const m=$("map"), ptr=new Map(); let last=null, moved=0, pinch=0;
   m.addEventListener("wheel",e=>{ e.preventDefault(); zoomAt(svgPoint(e.clientX,e.clientY),Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018))); },{passive:false});
@@ -867,7 +919,7 @@ function initZoom(){
     if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(ptr.size===2){ const a=[...ptr.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(pinch>0&&d>0){ zoomAt(svgPoint((a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2),d/pinch); App.panned=true; } pinch=d; return; }
     const dx=e.clientX-last.x,dy=e.clientY-last.y; moved+=Math.abs(dx)+Math.abs(dy);
-    if(moved>5){ if(!App.panned){ App.panned=true; if(App.cam) setCam(App.cam); m.classList.add("pan"); try{ m.setPointerCapture(e.pointerId); }catch(_){} } const sc=m.getScreenCTM().a||1; App.view.cx-=dx/sc; App.view.cy-=dy/sc; applyView(); if(!App.playing) renderAll(true); }
+    if(moved>5){ if(!App.panned){ App.panned=true; if(App.cam) setCam(App.cam); if(App.battle) leaveBattle(); m.classList.add("pan"); try{ m.setPointerCapture(e.pointerId); }catch(_){} } const sc=m.getScreenCTM().a||1; App.view.cx-=dx/sc; App.view.cy-=dy/sc; applyView(); if(!App.playing) renderAll(true); }
     last={x:e.clientX,y:e.clientY};
   });
   const up=e=>{ ptr.delete(e.pointerId); pinch=0; m.classList.remove("pan"); if(ptr.size===1){ const a=[...ptr.values()][0]; last={x:a.x,y:a.y}; } };
@@ -876,25 +928,34 @@ function initZoom(){
   const mid=()=>({x:App.view.cx,y:App.view.cy});
   $("zIn").addEventListener("click",()=>zoomAt(mid(),1.5));
   $("zOut").addEventListener("click",()=>zoomAt(mid(),1/1.5));
-  $("zReset").addEventListener("click",()=>{ if(App.cam) setCam(App.cam); App.view.k=1; applyView(); renderAll(true); });
+  $("zReset").addEventListener("click",()=>{ if(App.cam) setCam(App.cam); if(App.battle) leaveBattle(); App.view.k=1; applyView(); renderAll(true); });
 }
 /* ---------- split between table and map ---------- */
 function applyLayout(){
-  const m=$("main"); m.className="main "+App.layout; m.style.setProperty("--split",App.split[App.layout]+"%");
-  const lb=$("btnLayout"), lt=App.layout==="h"?"Pod sebe":"Vedle sebe"; lb.querySelector(".lbl").textContent=lt; lb.title=lt; lb.setAttribute("aria-label",lt); lb.dataset.to=App.layout==="h"?"v":"h";
+  const m=$("main"), h=App.layout==="h", sw=App.mapSide==="l"; m.className="main "+App.layout+(sw?" swap":""); m.style.setProperty("--split",App.split[App.layout]+"%");
+  $("btnLayout").querySelector(".lbl").textContent=h?"Tabulku a mapu pod sebe":"Tabulku a mapu vedle sebe"; $("layNow").textContent=h?"teď vedle sebe":"teď pod sebou";
+  $("btnSide").querySelector(".lbl").textContent=h?(sw?"Mapu doprava":"Mapu doleva"):(sw?"Mapu nahoru":"Mapu dolů"); $("sideNow").textContent=h?(sw?"teď vlevo":"teď vpravo"):(sw?"teď dole":"teď nahoře");
   $("splitbar").setAttribute("aria-orientation",App.layout==="h"?"vertical":"horizontal");
 }
 function initSplit(){
   const bar=$("splitbar"), m=$("main");
   App.layout=store.get("rr.layout",null)||(innerWidth<1100?"v":"h");
   App.split=Object.assign({h:57,v:48},store.get("rr.split",{}));
+  App.mapSide=store.get("rr.mapSide","r")==="l"?"l":"r";
+  // the split value is the size of the pane that comes first in the markup; with the map on the other side the pointer is mirrored
   const set=v=>{ App.split[App.layout]=Math.min(85,Math.max(15,Math.round(v*10)/10)); m.style.setProperty("--split",App.split[App.layout]+"%"); };
   bar.addEventListener("pointerdown",e=>{ bar.setPointerCapture(e.pointerId); bar.classList.add("drag"); document.body.classList.add("resizing"); });
-  bar.addEventListener("pointermove",e=>{ if(!bar.classList.contains("drag")) return; const r=m.getBoundingClientRect(); set(App.layout==="h"?(e.clientX-r.left)/r.width*100:(e.clientY-r.top)/r.height*100); });
+  bar.addEventListener("pointermove",e=>{ if(!bar.classList.contains("drag")) return; const r=m.getBoundingClientRect(); const x=App.layout==="h"?(e.clientX-r.left)/r.width*100:(e.clientY-r.top)/r.height*100; set((App.layout==="h"?App.mapSide==="l":App.mapSide==="l")?100-x:x); });
   const end=()=>{ if(!bar.classList.contains("drag")) return; bar.classList.remove("drag"); document.body.classList.remove("resizing"); store.set("rr.split",App.split); };
   bar.addEventListener("pointerup",end); bar.addEventListener("pointercancel",end);
-  bar.addEventListener("keydown",e=>{ const d={ArrowLeft:-2,ArrowUp:-2,ArrowRight:2,ArrowDown:2}[e.key]; if(d){ e.preventDefault(); e.stopPropagation(); set(App.split[App.layout]+d); store.set("rr.split",App.split); } });
+  bar.addEventListener("keydown",e=>{ const d={ArrowLeft:-2,ArrowUp:-2,ArrowRight:2,ArrowDown:2}[e.key]; if(d){ e.preventDefault(); e.stopPropagation(); set(App.split[App.layout]+(App.mapSide==="l"?-d:d)); store.set("rr.split",App.split); } });
   $("btnLayout").addEventListener("click",()=>{ App.layout=App.layout==="h"?"v":"h"; store.set("rr.layout",App.layout); applyLayout(); });
+  $("btnSide").addEventListener("click",()=>{ App.mapSide=App.mapSide==="l"?"r":"l"; store.set("rr.mapSide",App.mapSide); applyLayout(); });
+  const menu=$("setMenu"), bs=$("btnSet"), openMenu=o=>{ menu.hidden=!o; bs.setAttribute("aria-expanded",!!o); };
+  bs.addEventListener("click",e=>{ e.stopPropagation(); openMenu(menu.hidden); });
+  document.addEventListener("click",e=>{ if(!menu.hidden&&!menu.contains(e.target)) openMenu(false); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!menu.hidden) openMenu(false); });
+  $("btnLoad").addEventListener("click",()=>openMenu(false));
   applyLayout();
 }
 function toggleFollow(no){ if(App.follow.has(no)) App.follow.delete(no); else App.follow.add(no); store.set("rr.follow."+(App.model.race.event||""),[...App.follow]); renderAll(true); }
@@ -930,7 +991,7 @@ function renderBoard(st,t,force){
     const hidden=App.onlyFol&&!App.follow.has(T.no);
     const y=hidden?-1:vis++;
     if(c.y!==y){ c.y=y; el.r.style.transform=`translateY(${Math.max(0,y)*rowH}px)`; el.r.style.display=hidden?"none":""; }
-    setCls(el.r,c,"rc","row"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="out"||s.mode==="dns"?" gone":"")+(s.mode==="pit"?" inpit":"")+(s.mode==="late"?" late":"")+(el.r.classList.contains("up")?" up":"")+(el.r.classList.contains("down")?" down":""));
+    setCls(el.r,c,"rc","row"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="out"||s.mode==="dns"?" gone":"")+(s.mode==="pit"?" inpit":"")+(s.mode==="late"?" late":"")+(App.btRow&&App.btRow.get(T.no)||"")+(el.r.classList.contains("up")?" up":"")+(el.r.classList.contains("down")?" down":""));
     if(c.fol!==App.follow.has(T.no)){ c.fol=App.follow.has(T.no); el.star.setAttribute("aria-pressed",c.fol); }
     if(c.cam!==(App.cam===T.no)){ c.cam=App.cam===T.no; el.camb.setAttribute("aria-pressed",c.cam); }
     setTxt(el.pos,c,"pos",T.dns?"–":String(s.pos));
@@ -951,21 +1012,41 @@ function renderBoard(st,t,force){
 }
 
 function renderMap(st){
-  if(App.cam){ // camera: ease the view towards the followed car before the dots are placed
-    const s=st.find(x=>x.T.no===App.cam), on=s&&(s.mode==="track"||s.mode==="held"||s.mode==="late"), inPit=s&&(s.mode==="pit"||s.mode==="wait");
-    if(on||inPit){ const p=on?track.at(s.f):track.pit(s.q), V=App.view, now=performance.now(), dt=Math.min(250,now-(App.camTs||now)), x0=V.cx, y0=V.cy, k0=V.k; App.camTs=now;
-      const a=1-Math.exp(-dt/200); V.k+=(App.camK-V.k)*(1-Math.exp(-dt/320)); V.cx+=(p[0]-V.cx)*a; V.cy+=(p[1]-V.cy)*a; applyView();
-      App.camMoving=Math.abs(V.cx-x0)+Math.abs(V.cy-y0)>.05||Math.abs(V.k-k0)>.002; } else App.camMoving=false;
+  const onT=s=>s.mode==="track"||s.mode==="held"||s.mode==="late", inP=s=>s.mode==="pit"||s.mode==="wait", posOf=s=>onT(s)?track.at(s.f):track.pit(s.q);
+  const spU=f=>{ const i=Math.floor((((f%1)+1)%1)*track.N)%track.N; return (track.speedKmh[i]-App.spLo)/Math.max(1,App.spHi-App.spLo); };
+  const bset=App.battle?new Set(App.battle.nos):null;
+  { // camera: ease the view towards the followed car, or towards the whole selected battle, before the dots are placed
+    const V=App.view, now=performance.now(), dt=Math.min(250,now-(App.camTs||now)), x0=V.cx, y0=V.cy, k0=V.k; let tx=null,ty=null,tk=null;
+    if(App.cam){ const s=st.find(x=>x.T.no===App.cam); if(s&&(onT(s)||inP(s))){ const p=posOf(s); tx=p[0]; ty=p[1]; tk=App.camK*(s.mode==="track"?1.2-.4*spU(s.f):1); } } // the view pulls back at speed and closes in under braking
+    else if(bset){ let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9,n=0; for(const s of st) if(bset.has(s.T.no)&&(onT(s)||inP(s))){ const p=posOf(s); x1=Math.min(x1,p[0]); y1=Math.min(y1,p[1]); x2=Math.max(x2,p[0]); y2=Math.max(y2,p[1]); n++; }
+      if(n){ tx=(x1+x2)/2; ty=(y1+y2)/2; tk=Math.min(4.5,Math.max(1,(App.btK||1)*.72*Math.min(App.vb.w/(x2-x1+150),App.vb.h/(y2-y1+150)))); } }
+    if(tx!=null){ App.camTs=now; const a=1-Math.exp(-dt/200); V.k+=(tk-V.k)*(1-Math.exp(-dt/420)); V.cx+=(tx-V.cx)*a; V.cy+=(ty-V.cy)*a; applyView(); App.camMoving=Math.abs(V.cx-x0)+Math.abs(V.cy-y0)>.05||Math.abs(V.k-k0)>.002; } else App.camMoving=false;
   }
+  const fx=!(App.playing&&!App.live&&App.speed>30), arc=[]; // the braking ring would only strobe at high replay speeds
   for(const s of st){
     const T=s.T, ce=App.carEls.get(T.no); if(!ce) continue; const c=ce.cache;
-    const show=s.mode==="track"||s.mode==="held"||s.mode==="late"||s.mode==="pit"||s.mode==="wait";
+    const show=onT(s)||inP(s);
     if(c.show!==show){ c.show=show; ce.g.style.display=show?"":"none"; }
+    const moving=show&&(s.mode==="track"||s.mode==="late");
+    if(!moving){ if(c.tr!==""){ c.tr=""; ce.trail.setAttribute("d",""); } }
     if(!show) continue;
-    const onTrack=s.mode==="track"||s.mode==="held"||s.mode==="late", p=onTrack?track.at(s.f):track.pit(s.q);
+    const onTrack=onT(s), p=posOf(s), inB=!!(bset&&bset.has(T.no));
     ce.g.setAttribute("transform",`translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) scale(${App.carScale})`);
-    const cls="car"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(s.mode==="held"?" held":s.mode==="late"?" late":onTrack?"":" inpit");
-    if(c.cls!==cls){ c.cls=cls; ce.g.setAttribute("class",cls); if(App.follow.has(T.no)||App.sel===T.no) App.carLayer.appendChild(ce.g); }
+    let brk=false;
+    if(moving){ // streak behind the car: the faster, the longer; values come straight from the speed profile
+      const u=spU(s.f), len=.0025+.02*u*u, N=track.N, i0=(((s.f%1)+1)%1)*N; let d="M"+p[0].toFixed(1)+","+p[1].toFixed(1);
+      for(let j=1;j<=5;j++){ const q=track.at(s.f-len*j/5); d+="L"+q[0].toFixed(1)+","+q[1].toFixed(1); }
+      ce.trail.setAttribute("d",d); c.tr=d; const w=(4+7*u)*App.carScale; if(c.tw!==w){ c.tw=w; ce.trail.setAttribute("stroke-width",w.toFixed(1)); }
+      const i=Math.floor(i0)%N; brk=fx&&s.mode==="track"&&track.speedKmh[(i+10)%N]-track.speedKmh[i]<-7;
+      if(inB) arc.push(s.f);
+    }
+    const cls="car"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(inB?" bt":"")+(brk?" brk":"")+(s.mode==="held"?" held":s.mode==="late"?" late":onTrack?"":" inpit");
+    if(c.cls!==cls){ const top=App.follow.has(T.no)||App.sel===T.no||inB, was=c.top; c.cls=cls; c.top=top; ce.g.setAttribute("class",cls); if(top&&!was) App.carLayer.appendChild(ce.g); }
+  }
+  { // band on the track joining the cars of the selected battle (shortest stretch that holds them all)
+    let d=""; if(arc.length>1){ const fs=arc.map(f=>((f%1)+1)%1).sort((a,b)=>a-b); let gi=0,g=-1; for(let i=0;i<fs.length;i++){ const nx=i+1<fs.length?fs[i+1]:fs[0]+1; if(nx-fs[i]>g){ g=nx-fs[i]; gi=i; } }
+      const a=fs[(gi+1)%fs.length], span=1-g; if(span<.45){ const n=Math.max(2,Math.ceil(span*track.N/3)); d="M"; for(let j=0;j<=n;j++){ const q=track.at(a+span*j/n); d+=(j?"L":"")+q[0].toFixed(1)+","+q[1].toFixed(1); } } }
+    if(App.btArcD!==d){ App.btArcD=d; App.btArc.setAttribute("d",d); }
   }
 }
 
@@ -986,7 +1067,7 @@ function renderHud(st,t){
   else { w=M.flags.find(w=>t>=w.a&&t<w.b); if(w){ fk=w.kind==="r"?"r":"y"; ft=(fk==="r"?"Červená vlajka":"Žlutá")+(w.known?"":" (odhad)"); fb=fk==="r"?"Závod přerušen":"Neutralizace"; } }
   if(f.dataset.k!==fk+ft){ f.dataset.k=fk+ft; f.className="chip flag-"+fk; f.innerHTML='<span class="dot"></span>'+esc(ft); document.body.dataset.flag=fk; $("fbTxt").textContent=fb; }
   $("fbSub").textContent=w?`trvá ${fmtDur(t-w.a)} · ${fk==="r"?"restart":"konec"} v ${fmtClock(w.b)}${w.known?"":" (odhad)"}`:(fk==="f"?"vítěz projel cílem v "+fmtClock(M.leaderEnd):"");
-  { const ct=App.cam&&M.byNo.get(App.cam), txt=ct?`Kamera · #${ct.no} ${ct.name}`:""; if(App.camChipTxt!==txt){ App.camChipTxt=txt; $("camChip").hidden=!ct; $("camTxt").textContent=txt; } }
+  { const ct=App.cam&&M.byNo.get(App.cam), bl=App.battle&&st.filter(s=>App.battle.nos.includes(s.T.no)), txt=ct?`Kamera · #${ct.no} ${ct.name}`:bl&&bl.length?`Souboj · P${bl[0].pos}–P${bl[bl.length-1].pos}`:""; if(App.camChipTxt!==txt){ App.camChipTxt=txt; $("camChip").hidden=!txt; $("camTxt").textContent=txt; } }
   const sk=$("seek"); if(!App.dragging) sk.value=Math.round(t/1000);
   sk.setAttribute("aria-valuetext",fmtClock(t));
 }
@@ -1010,7 +1091,7 @@ function renderWatch(st,t){
 
 /* ---------- camera ---------- */
 const CAM_ICO='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>';
-function setCam(no){ App.cam=App.cam===no?null:no; if(App.cam){ App.camK=Math.max(App.view.k,3.2); App.camTs=null; App.camMoving=true; } renderAll(true); }
+function setCam(no){ if(App.battle) leaveBattle(); App.cam=App.cam===no?null:no; if(App.cam){ App.camK=Math.max(App.view.k,3.2); App.camTs=null; App.camMoving=true; } renderAll(true); }
 
 /* ---------- stint, pit-stop loss, battles ---------- */
 // average of the last three clean laps before lap k
@@ -1034,17 +1115,39 @@ function findBattles(st,t){
   return out.sort((a,b)=>b.score-a.score).slice(0,5);
 }
 const fmtS=ms=>(ms/1000).toFixed(1).replace(".",",")+" s";
+// The list shown to the user: the selected battle first (its cars stay as they were when it was picked, whatever
+// happens to them), or for 30 s after leaving it the battle just left, then the battles found right now.
+function battleList(st,t){
+  const det=findBattles(st,t), now=performance.now(), M=App.model;
+  const mk=(nos,kind)=>{ const cars=st.filter(s=>nos.includes(s.T.no)); if(cars.length<2) return null; const ls=[];
+    for(let i=1;i<cars.length;i++){ const g=M.gapTo(cars[i],cars[i-1],t)||{}, pa=paceOf(cars[i-1].T,cars[i-1].k), pb=paceOf(cars[i].T,cars[i].k), d=pa&&pb?pb-pa:0; ls.push({g:g.ms!=null?g.ms:null,laps:g.laps||0,d,eta:g.ms!=null&&d<-150&&g.ms>2500&&g.ms/-d<=15?g.ms/-d:null}); }
+    return {cars,ls,kind}; };
+  if(App.battleKeep&&now>=App.battleKeep.until) App.battleKeep=null;
+  const pin=App.battle?mk(App.battle.nos,"on"):App.battleKeep?mk(App.battleKeep.nos,"keep"):null, used=new Set(pin?pin.cars.map(s=>s.T.no):[]), list=pin?[pin]:[];
+  for(const b of det) if(!b.cars.some(s=>used.has(s.T.no))){ b.kind=""; list.push(b); }
+  const rows=new Map(); if(!App.onlyFol) for(const b of det) b.cars.forEach((s,i)=>rows.set(s.T.no,i===0?" bt-a":i===b.cars.length-1?" bt-z":" bt-m"));
+  if(App.battle) for(const no of App.battle.nos) rows.set(no,(rows.get(no)||"")+" bsel");
+  App.btRow=rows; App.btList=list.slice(0,6);
+}
 function battleHtml(B){
-  const c=B.cars, hot=B.ls.reduce((a,l,i)=>l.eta!=null&&(a<0||l.eta<B.ls[a].eta)?i:a,-1); let note;
+  const c=B.cars, hot=B.ls.reduce((a,l,i)=>l.eta!=null&&(a<0||l.eta<B.ls[a].eta)?i:a,-1), near=B.ls.filter(l=>l.g!=null); let note;
   if(hot>=0){ const l=B.ls[hot], n=Math.max(1,Math.round(l.eta)); note=`#${c[hot+1].T.no} stahuje #${c[hot].T.no} o ${fmtS(-l.d)}/kolo · sjedou se asi za ${n} ${lapsWord(n)}`; }
-  else { const l=B.ls.reduce((a,x)=>x.g<a.g?x:a); note=Math.abs(l.d)<150?"stejné tempo, těsně za sebou":l.d<0?"zadní je rychlejší o "+fmtS(-l.d)+"/kolo":"přední je rychlejší o "+fmtS(l.d)+"/kolo"; }
-  return `<div class="bcard" data-cam="${esc(c[hot>=0?hot+1:1].T.no)}" title="Klik: kamera za autem, které dotahuje"><span class="h">P${c[0].pos}–P${c[c.length-1].pos}<small>${c.length} ${c.length<5?"auta":"aut"}</small></span><span class="c">${c.map((s,i)=>(i?`<i>${fmtS(B.ls[i-1].g)}</i>`:"")+`<span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg}">${esc(s.T.no)}</span>`).join("")}</span><span class="n">${esc(note)}</span></div>`;
+  else if(near.length){ const l=near.reduce((a,x)=>x.g<a.g?x:a); note=Math.abs(l.d)<150?"stejné tempo, těsně za sebou":l.d<0?"zadní je rychlejší o "+fmtS(-l.d)+"/kolo":"přední je rychlejší o "+fmtS(l.d)+"/kolo"; }
+  else note="auta se rozjela na celá kola";
+  const tag=B.kind==="on"?" · <b>sleduješ</b>":B.kind==="keep"?" · naposledy sledovaný":"", gap=l=>l.g!=null?fmtS(l.g):"+"+l.laps+" "+lapsWord(l.laps);
+  return `<div class="bcard${B.kind?" "+B.kind:""}" data-b="${esc(c.map(s=>s.T.no).join(","))}" title="${B.kind==="on"?"Klik: přestat sledovat tento souboj":"Klik: sledovat tento souboj – auta se zvýrazní v tabulce i na mapě a kamera je drží v záběru"}"><span class="h">P${c[0].pos}–P${c[c.length-1].pos}<small>${c.length} ${c.length<5?"auta":"aut"}${tag}</small></span><span class="c">${c.map((s,i)=>(i?`<i>${gap(B.ls[i-1])}</i>`:"")+`<span class="badge" style="background:${s.T.color.bg};color:${s.T.color.fg}">${esc(s.T.no)}</span>`+(s.mode==="pit"||s.mode==="wait"?'<span class="pit">BOX</span>':"")).join("")}</span><span class="n">${esc(note)}</span></div>`;
 }
 function renderBattles(st,t){
   const wallOn=document.body.dataset.wall==="1", box=wallOn?$("wallB"):$("battles"); if(!box||(!wallOn&&box.hidden)) return;
-  const B=findBattles(st,t), html=B.length?B.map(battleHtml).join(""):'<span class="empty">Nejzajímavější souboje: teď se nikdo nenahání'+(App.model.flags.some(w=>t>=w.a&&t<w.b)?" (neutralizace)":"")+".</span>";
+  const B=App.btList||[], html=B.length?B.map(battleHtml).join(""):'<span class="empty">Nejzajímavější souboje: teď se nikdo nenahání'+(App.model.flags.some(w=>t>=w.a&&t<w.b)?" (neutralizace)":"")+".</span>";
   if(box._h!==html){ box._h=html; box.innerHTML=html; }
 }
+function pickBattle(nos){
+  const key=nos.slice().sort().join(","); if(App.battle&&App.battle.key===key){ leaveBattle(); return; }
+  const k=App.battleKeep; if(k&&performance.now()<k.until&&nos.some(n=>k.nos.includes(n))) nos=[...new Set([...k.nos,...nos])]; // back within 30 s: the battle returns as it was left
+  App.battle=null; App.battleKeep=null; App.cam=null; App.battle={nos,key:nos.slice().sort().join(",")}; App.btK=1; App.camTs=null; App.camMoving=true; renderAll(true);
+}
+function leaveBattle(){ if(!App.battle) return; App.battleKeep={nos:App.battle.nos,until:performance.now()+30000}; App.battle=null; renderAll(true); }
 function setStrip(b){ App.strip=b?"b":"w"; store.set("rr.strip",App.strip); $("tabW").setAttribute("aria-pressed",!b); $("tabB").setAttribute("aria-pressed",!!b); $("watch").hidden=!!b; $("battles").hidden=!b; $("battles")._h=null; renderAll(true); }
 
 /* ---------- pit wall: followed cars, the cars around them, battles ---------- */
@@ -1100,7 +1203,12 @@ function buildDetail(){
     const p2=svg("text",{x:padL+2,y:H-padB-2},cp); p2.textContent="P"+maxP;
     App.curPos=svg("line",{y1:0,y2:H,stroke:"#fff","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:.8},cp);
     App.chartX=X;
-  } else { App.curLap=App.curPos=null; }
+    const hv=[svg("line",{y1:0,y2:H,stroke:"#ffd43b","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:0},cl),svg("line",{y1:0,y2:H,stroke:"#ffd43b","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:0},cp)], tip=$("chTip"); tip.textContent="";
+    const move=e=>{ const r=e.currentTarget.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*W, i=Math.min(T.n-1,Math.max(0,Math.round((x-padL)/(W-padL-padR)*(T.n-1))));
+      for(const l of hv){ l.setAttribute("x1",X(i)); l.setAttribute("x2",X(i)); l.setAttribute("opacity",.95); }
+      tip.textContent=`Kolo ${i+1} · ${fmtLap(T.laps[i])} · P${pos[i]} · ${fmtClock(T.c[i])}`+(T.plan[i].inn?" · box":""); }, out=()=>{ for(const l of hv) l.setAttribute("opacity",0); tip.textContent=""; };
+    for(const el of [cl,cp]){ el.onpointermove=move; el.onpointerleave=out; }
+  } else { App.curLap=App.curPos=null; $("chTip").textContent=""; cl.onpointermove=cp.onpointermove=null; }
   App.detailK=-1;
 }
 function renderDetail(st,t){
@@ -1129,7 +1237,7 @@ function renderAll(force){
   if(M.race.live) liveSmooth(st);
   const now=performance.now();
   renderMap(st);
-  if(force||now-App.lastBoard>90){ App.lastBoard=now; renderBoard(st,t,force); renderHud(st,t); renderWatch(st,t); renderBattles(st,t); renderWall(st,t); renderDetail(st,t); App.jumped=false; }
+  if(force||now-App.lastBoard>90){ App.lastBoard=now; battleList(st,t); renderBoard(st,t,force); renderHud(st,t); renderWatch(st,t); renderBattles(st,t); renderWall(st,t); renderDetail(st,t); App.jumped=false; }
 }
 
 /* ---------- transport ---------- */
@@ -1137,7 +1245,7 @@ function setPlaying(p){ if(App.live) p=false; App.playing=p; const b=$("play"); 
 function seekTo(t){ App.t=Math.min(Math.max(0,t),App.model.end); App.jumped=true; renderAll(true); }
 function tick(ts){
   if(App.live){ const d=new Date(), c=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds()); if($("ckDay").textContent!==c) $("ckDay").textContent=c; if(Live.active) liveTick(ts); }
-  else if(!App.playing&&App.cam&&App.camMoving) renderAll(false);
+  else if(!App.playing&&(App.cam||App.battle)&&App.camMoving) renderAll(false);
   else if(App.playing){ const dt=App.lastTs==null?0:Math.min(100,ts-App.lastTs); App.lastTs=ts; App.t+=dt*App.speed; if(App.t>=App.model.end){ App.t=App.model.end; setPlaying(false); } renderAll(false); }
   requestAnimationFrame(tick);
 }
@@ -1243,8 +1351,8 @@ async function startSim(id,atMin,rate){
 function setLiveView(v){ App.liveView=v==="measured"?"measured":"predict"; App.jumped=true; App.livePrev=new Map(); App.liveDelay=null; store.set("rr.liveView",App.liveView); $("lPred").setAttribute("aria-pressed",App.liveView==="predict"); $("lMeas").setAttribute("aria-pressed",App.liveView==="measured"); }
 setLiveView(store.get("rr.liveView","predict")); $("lPred").addEventListener("click",()=>setLiveView("predict")); $("lMeas").addEventListener("click",()=>setLiveView("measured"));
 $("tabW").addEventListener("click",()=>setStrip(false)); $("tabB").addEventListener("click",()=>setStrip(true));
-for(const id of ["battles","wall"]) $(id).addEventListener("click",e=>{ const b=e.target.closest("[data-cam]"); if(b){ e.stopPropagation(); if(App.cam!==b.dataset.cam||b.classList.contains("camb")) setCam(b.dataset.cam); } });
-$("camChip").addEventListener("click",()=>{ if(App.cam) setCam(App.cam); });
+for(const id of ["battles","wall"]) $(id).addEventListener("click",e=>{ const c=e.target.closest("[data-b]"), b=e.target.closest("[data-cam]"); if(c){ e.stopPropagation(); pickBattle(c.dataset.b.split(",")); } else if(b){ e.stopPropagation(); setCam(b.dataset.cam); } });
+$("camChip").addEventListener("click",()=>{ if(App.cam) setCam(App.cam); else if(App.battle) leaveBattle(); });
 $("btnWall").addEventListener("click",()=>setWall(document.body.dataset.wall!=="1"));
 $("simGo").addEventListener("click",()=>{ const id=$("simRace").value, at=Math.max(0,+$("simAt").value||0), x=+$("simX").value||1; try{ const u=new URL(location.href); u.searchParams.set("mode","live"); u.searchParams.set("sim",id); u.searchParams.set("at",at); u.searchParams.set("x",x); history.replaceState(null,"",u); }catch(_){} startSim(id,at,x).catch(err=>{ $("note").textContent="Zkoušku se nepodařilo spustit: "+err.message; }); });
 $("mRec").addEventListener("click",()=>setMode(false)); $("mLive").addEventListener("click",()=>setMode(true)); $("lwBack").addEventListener("click",()=>setMode(false));
