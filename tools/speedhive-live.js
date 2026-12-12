@@ -14,8 +14,8 @@
 (async () => {
   const VIEW = "https://aazzuurroo-mj.github.io/GUMBALKAN/";
   const POLL_MS = 2500;
-  // dotaz, který do 8 vteřin neodpoví, se zruší – jinak by jeden zaseknutý dotaz zastavil celé vysílání
-  const tfetch = (u, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); return fetch(u, Object.assign({ signal: c.signal }, o || {})).finally(() => clearTimeout(t)); };
+  // dotaz, který do 8 vteřin celý nedorazí (hlavičky i tělo), se zruší – jinak by jeden zaseknutý dotaz zastavil celé vysílání
+  const tfetch = async (u, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(u, Object.assign({ signal: c.signal }, o || {})); const txt = await r.text(); return { ok: r.ok, status: r.status, json: async () => JSON.parse(txt) }; } finally { clearTimeout(t); } };
   const m = location.pathname.match(/livetiming\/([^/]+)\/sessions\/([^/]+)/);
   if (!m) { console.error("Otevři nejdřív stránku konkrétní session (…/livetiming/<akce>/sessions/<session>)."); return; }
   if (window.__rrLive) window.__rrLive.stop();
