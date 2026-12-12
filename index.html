@@ -610,7 +610,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.23";
+const VERSION="1.24";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -772,6 +772,7 @@ function buildModel(race,track){
   }
   function standings(t){
     const st=teams.map(T=>stateOf(T,t)); st.sort(cmp);
+    if(t>=leaderEnd){ const unc=s=>s.T.dns?2:s.T.src.retired&&!/^\d+$/.test(s.T.src.cls||"")?1:0; st.sort((x,y)=>unc(x)-unc(y)); } // chequered flag: retired cars go behind the classified ones, as in the official result
     let ob=null; for(const s of st) if(s.best!=null&&(ob==null||s.best<ob.best)) ob=s;
     st.forEach((s,i)=>{
       s.pos=i+1; s.overallBest=ob===s;
