@@ -1,57 +1,64 @@
 {
-  "default": "gumbalkan-6h-most-2026-11-29",
-  "races": [
-    {
-      "id": "gumbalkan-6h-most-2026-11-29",
-      "title": "GUMBALKAN GRAND PRIX 6H LE MOST",
-      "date": "2026-11-29",
-      "track": "most",
-      "file": "races/gumbalkan-6h-most-2026-11-29.json"
-    },
-    {
-      "id": "gumbalkan-6h-most-2026-11-28",
-      "title": "GUMBALKAN GRAND PRIX 6H LE MOST – SOBOTA",
-      "date": "2026-11-28",
-      "track": "most",
-      "file": "races/gumbalkan-6h-most-2026-11-28.json"
-    },
-    {
-      "id": "gumbalkan-6h-most-2026-11-27",
-      "title": "GUMBALKAN GRAND PRIX 6H LE MOST – PÁTEK",
-      "date": "2026-11-27",
-      "track": "most",
-      "file": "races/gumbalkan-6h-most-2026-11-27.json"
-    },
-    {
-      "id": "gumbalkan-7h-brno-2026-10-25",
-      "title": "GUMBALKAN 7H LE BRNO – NEDĚLE",
-      "date": "2026-10-25",
-      "track": "brno",
-      "follow": [
-        "20"
-      ],
-      "file": "races/gumbalkan-7h-brno-2026-10-25.json"
-    },
-    {
-      "id": "gumbalkan-7h-brno-2026-10-24",
-      "title": "GUMBALKAN 7H LE BRNO – SOBOTA",
-      "date": "2026-10-24",
-      "track": "brno",
-      "file": "races/gumbalkan-7h-brno-2026-10-24.json"
-    },
-    {
-      "id": "gumbalkan-vysoke-myto-2026-10-26",
-      "title": "GUMBALKAN VYSOKÉ MÝTO (experimentálně)",
-      "date": "2026-10-26",
-      "track": "vysoke-myto",
-      "file": "races/gumbalkan-vysoke-myto-2026-10-26.json"
-    },
-    {
-      "id": "gumbalkan-vysoke-myto-2025-10-25",
-      "title": "GUMBALKAN VYSOKÉ MÝTO – SOBOTA (experimentálně)",
-      "date": "2025-10-25",
-      "track": "vysoke-myto",
-      "file": "races/gumbalkan-vysoke-myto-2025-10-25.json"
-    }
-  ]
+ "default": "gumbalkan-6h-most-2026-11-29",
+ "races": [
+  {
+   "id": "gumbalkan-6h-most-2026-12-12",
+   "title": "GUMBALKAN GRAND PRIX 6H LE MOST",
+   "date": "2026-12-12",
+   "track": "most",
+   "file": "races/gumbalkan-6h-most-2026-12-12.json"
+  },
+  {
+   "id": "gumbalkan-6h-most-2026-11-29",
+   "title": "GUMBALKAN GRAND PRIX 6H LE MOST",
+   "date": "2026-11-29",
+   "track": "most",
+   "file": "races/gumbalkan-6h-most-2026-11-29.json"
+  },
+  {
+   "id": "gumbalkan-6h-most-2026-11-28",
+   "title": "GUMBALKAN GRAND PRIX 6H LE MOST – SOBOTA",
+   "date": "2026-11-28",
+   "track": "most",
+   "file": "races/gumbalkan-6h-most-2026-11-28.json"
+  },
+  {
+   "id": "gumbalkan-6h-most-2026-11-27",
+   "title": "GUMBALKAN GRAND PRIX 6H LE MOST – PÁTEK",
+   "date": "2026-11-27",
+   "track": "most",
+   "file": "races/gumbalkan-6h-most-2026-11-27.json"
+  },
+  {
+   "id": "gumbalkan-7h-brno-2026-10-25",
+   "title": "GUMBALKAN 7H LE BRNO – NEDĚLE",
+   "date": "2026-10-25",
+   "track": "brno",
+   "follow": [
+    "20"
+   ],
+   "file": "races/gumbalkan-7h-brno-2026-10-25.json"
+  },
+  {
+   "id": "gumbalkan-7h-brno-2026-10-24",
+   "title": "GUMBALKAN 7H LE BRNO – SOBOTA",
+   "date": "2026-10-24",
+   "track": "brno",
+   "file": "races/gumbalkan-7h-brno-2026-10-24.json"
+  },
+  {
+   "id": "gumbalkan-vysoke-myto-2026-10-26",
+   "title": "GUMBALKAN VYSOKÉ MÝTO (experimentálně)",
+   "date": "2026-10-26",
+   "track": "vysoke-myto",
+   "file": "races/gumbalkan-vysoke-myto-2026-10-26.json"
+  },
+  {
+   "id": "gumbalkan-vysoke-myto-2025-10-25",
+   "title": "GUMBALKAN VYSOKÉ MÝTO – SOBOTA (experimentálně)",
+   "date": "2025-10-25",
+   "track": "vysoke-myto",
+   "file": "races/gumbalkan-vysoke-myto-2025-10-25.json"
+  }
+ ]
 }
