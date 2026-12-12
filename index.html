@@ -568,6 +568,7 @@ const Sources={
     for(const c of ses.data.l){
       const comp=ses.competitors&&ses.competitors[c.id];
       const T={no:String(c.no),name:c.nam,cls:String(c.pos),officialLaps:c.ls||0,officialTotal:isNaN(parseTime(c.tTm))?null:parseTime(c.tTm),laps:[],pitIn:[],startOffset:null};
+      if(/^(DNF|DQ|DSQ)$/i.test(T.cls)) T.retired=true; // the timekeeper has marked the car as out of the race
       if(comp&&comp.results&&comp.results.length){
         let recs=[],prev=NaN,brk=-1;
         comp.results.forEach((r,i)=>{ let t=parseTime(r.lsTm),pit=false; if(isNaN(t)){ pit=/pit/i.test(String(r.lsTm)); t=prev+parseTime(r.lsTmDf); } prev=t; recs.push([isNaN(t)?null:t,pit]); if(brk<0&&r.ls!==i+1) brk=i; });
@@ -609,7 +610,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.21";
+const VERSION="1.22";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -754,6 +755,7 @@ function buildModel(race,track){
   // it eases off just short of it until the real crossing arrives. From 10 % over the expected lap it is shown as delayed.
   function liveTail(s,T,u){
     const n=T.n;
+    if(T.src.retired){ s.mode="out"; return s; }
     if(T.pit[n-1]&&!track.lineAfterPit){ s.mode="pit"; s.q=track.qsf+(T.qOut-track.qsf)*Math.min(1,u/5000); s.pitSince=(n>1?T.c[n-2]:T.off)+T.plan[n-1].entryT; return s; }
     const x=u/T.pred, g=x<.985?x:.985+.01*(1-Math.exp(-(x-.985)/.01));
     s.f=track.fOf(g); s.pred=true;
