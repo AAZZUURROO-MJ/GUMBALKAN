@@ -609,7 +609,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.20";
+const VERSION="1.21";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -1290,17 +1290,21 @@ const Live={ active:false, race:null, dirty:false, lastBuild:0, pump:null,
 /* ---------- live feed from the Speedhive page ----------
    tools/speedhive-live.js runs on the Speedhive session page, opens this player and posts the session data to it:
    the result list on every poll and the lap list of each team whenever that team has crossed the line. */
-const Feed={origin:"https://speedhive.mylaps.com",raw:null,key:null,t0:0,at:0,trackId:null,tr:null,msg:m=>feedMsg(m)};
+// A steady race clock from samples that each come a little late (the source reports whole seconds, and messages take time
+// to arrive): every sample is "race time minus my clock" and can only be too low, so the highest one seen is the truth.
+// If the samples stay well below it for a while, the race clock itself has stopped or jumped and the estimate starts over.
+function steadyClock(){ return {off:null,low:0,add(o){ if(this.off==null||o>this.off){ this.off=o; this.low=0; } else if(this.off-o>3000){ if(++this.low>=4){ this.off=o; this.low=0; } } else this.low=0; }}; }
+const Feed={clk:steadyClock(),origin:"https://speedhive.mylaps.com",raw:null,key:null,t0:0,at:0,trackId:null,tr:null,msg:m=>feedMsg(m)};
 function feedTrackId(name){ const q=new URLSearchParams(location.search).get("track"); if(q) return q; const n=(name||"").toLowerCase(); return /brno/.test(n)?"brno":/m[yý]t/.test(n)?"vysoke-myto":"most"; }
 async function feedMsg(m){
-  if(Feed.key!==m.key||m.full||!Feed.raw){ Feed.raw={data:m.data,competitors:{}}; Feed.key=m.key; }
+  if(Feed.key!==m.key||m.full||!Feed.raw){ if(Feed.key!==m.key) Feed.clk=steadyClock(); Feed.raw={data:m.data,competitors:{}}; Feed.key=m.key; }
   Feed.raw.data=m.data; Object.assign(Feed.raw.competitors,m.competitors||{});
-  if(m.raceMs!=null&&isFinite(m.raceMs)){ Feed.t0=m.raceMs; Feed.at=m.at; }
+  if(m.raceMs!=null&&isFinite(m.raceMs)){ Feed.t0=m.raceMs; Feed.at=m.at; Feed.clk.add(m.raceMs-m.at); }
   // the result list may be a moment older or newer than a team's lap list: take laps and total time from the lap list
   for(const c of m.data.l){ const k=Feed.raw.competitors[c.id], last=k&&k.results&&k.results[k.results.length-1]; if(last&&last.tTm){ c.tTm=last.tTm; if(last.ls!=null) c.ls=last.ls; } }
   const race=Sources.fromSpeedhiveRaw(Feed.raw); race.pitsGiven=race.teams.some(T=>T.pitIn.length);
   const id=feedTrackId(m.track); if(Feed.trackId!==id||!Feed.tr){ Feed.trackId=id; Feed.tr=await getJson("tracks/"+id+".json"); }
-  Live.feed(race,()=>Feed.t0+(Date.now()-Feed.at),Feed.tr); Relay.source=true; Relay.up(race);
+  Live.feed(race,()=>Date.now()+Feed.clk.off,Feed.tr); Relay.source=true; Relay.up(race);
 }
 /* ---------- relay: the player that gets the data from the Speedhive page passes the race on, the others read it ----------
    One small worker keeps the latest state. The player with the feed posts the whole race every few seconds;
@@ -1312,7 +1316,7 @@ const Relay={url:"https://gumbalkan-live.moravec-jachym.workers.dev/state",sourc
   async poll(){ if(!App.live||this.source||(Live.active&&!this.got)) return; // only when this player has no feed of its own (and no trial run)
     try{ const r=await fetch(this.url,{cache:"no-store"}); if(r.status!==200) return; const p=await r.json(), at=Date.now(); if(!p||!p.state||!p.state.race||p.age>180000){ if(this.got&&Live.active){ this.got=null; Live.stop(); } return; }
       const st=p.state, id=new URLSearchParams(location.search).get("track")||st.track||"most"; if(this.trackId!==id||!this.tr){ this.trackId=id; this.tr=await getJson("tracks/"+id+".json"); }
-      if(!App.live||this.source) return; this.got={raceMs:st.raceMs+p.age,at}; Live.feed(st.race,()=>this.got.raceMs+(Date.now()-this.got.at),this.tr);
+      if(!App.live||this.source) return; if(!this.got) this.clk=steadyClock(); this.got={raceMs:st.raceMs+p.age,at}; this.clk.add(st.raceMs+p.age-at); Live.feed(st.race,()=>Date.now()+this.clk.off,this.tr);
     }catch(_){} },
   start(){ if(this.timer) return; this.poll(); this.timer=setInterval(()=>this.poll(),4000); },
   stop(){ clearInterval(this.timer); this.timer=null; if(this.got){ this.got=null; if(Live.active) Live.stop(); } } };
