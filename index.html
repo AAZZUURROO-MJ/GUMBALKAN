@@ -326,22 +326,23 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
 .setmenu small{font-family:var(--f-display);font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 10px 2px}
 .setmenu .mi{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;padding:8px 10px;border-radius:4px;font-size:13.5px;color:var(--text)}
 .setmenu .mi:hover{background:var(--panel-3)}
-.setmenu .mi em{font-style:normal;color:var(--dim);font-size:12px}
+.setmenu .mi em{font-style:normal;color:var(--dim);font-size:12px;white-space:nowrap}
+.setmenu .mi[data-fx][aria-pressed="true"] em{color:var(--gain)}
 #btnSet[aria-expanded="true"]{background:rgba(0,0,0,.25)}
 /* map on the left: swap the two panes */
 .main.h.swap .side{order:1} .main.h.swap .splitbar{order:2} .main.h.swap .board,.main.h.swap .wall{order:3;border-right:0}
 .main.v.swap .side{order:3} .main.v.swap .board,.main.v.swap .wall{order:0}
 /* ---------- battles: bracket in the table, selected battle, map ---------- */
-.row .chg{position:relative}
-.row{--bt:#5b8cff}
+.row .chg{position:relative;z-index:0;align-self:stretch;display:flex;align-items:center}
+.row{--bt:#4f7dff}
 .row.bsel{--bt:#ff9d2e;background:rgba(255,157,46,.15)}
 .row.bsel:hover{background:rgba(255,157,46,.22)}
-.row.bt-a::before,.row.bt-m::before,.row.bt-z::before{content:"";position:absolute;left:9px;width:6px;border-left:2px solid var(--bt);pointer-events:none}
-.row.bt-a::before{top:50%;bottom:-1px;border-top:2px solid var(--bt);border-top-left-radius:5px}
-.row.bt-m::before{top:0;bottom:-1px}
-.row.bt-z::before{top:0;bottom:50%;border-bottom:2px solid var(--bt);border-bottom-left-radius:5px}
-.row.bt-a{z-index:2}
-.row.bt-a .chg::after{content:"";position:absolute;left:-38px;top:calc(50% + var(--row-h)/2 - 8px);width:16px;height:16px;border-radius:50%;background:var(--bt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 4l11 11M19 4L8 15M13.5 17.5l4-4M10.5 17.5l-4-4M4.5 19.5l2.5-2.5M19.5 19.5L17 17'/%3E%3C/svg%3E") center/11px no-repeat;box-shadow:0 0 0 2px var(--panel);pointer-events:none}
+.row.bt-a .chg::before,.row.bt-m .chg::before,.row.bt-z .chg::before{content:"";position:absolute;left:1px;right:1px;top:0;bottom:-1px;background:var(--bt);opacity:.5;z-index:-1;pointer-events:none}
+.row.bt-a .chg::before{top:4px;border-radius:6px 6px 0 0}
+.row.bt-z .chg::before{bottom:4px;border-radius:0 0 6px 6px}
+.row.bt-i .chg::after,.row.bt-ib .chg::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:5px;background:var(--bt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M5 3.5l11.5 11.5M19 3.5L7.5 15M13 18.5l5-5M11 18.5l-5-5M4 20.5l3-3M20 20.5l-3-3'/%3E%3C/svg%3E") center/14px no-repeat;pointer-events:none}
+.row.bt-ib .chg::after{top:100%}
+.row.bt-ib{z-index:2}
 .bcard.on{border-color:#ff9d2e;box-shadow:inset 0 0 0 1px #ff9d2e}
 .bcard.keep{border-style:dashed;opacity:.75}
 .bcard .h small b{color:#ff9d2e;font-weight:700}
@@ -361,11 +362,10 @@ body[data-mode="live"] .bar{opacity:.3;pointer-events:none}
 .chtip:empty{display:none}
 .d-charts svg{cursor:crosshair}
 /* ---------- camera, battles, stint, pit wall ---------- */
-.ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
-.camb{color:var(--faint);width:22px;height:24px;flex:none;display:grid;place-items:center}
+.ic{width:20px;height:20px;fill:currentColor;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.camb{color:var(--faint);width:28px;height:24px;flex:none;display:grid;place-items:center}
 .camb:hover{color:var(--text)}
 .camb[aria-pressed="true"]{color:#ff9d2e}
-.camb[aria-pressed="true"] .ic{fill:currentColor}
 @container board (max-width:500px){ .row .camb{display:none} }
 .camchip{position:absolute;right:14px;bottom:48px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:4px;background:rgba(20,22,29,.92);border:1px solid #b56a14;color:#ffc27a;font-family:var(--f-display);font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;max-width:60%}
 .camchip[hidden]{display:none}
@@ -397,7 +397,7 @@ body[data-wall="1"] .wall{display:grid}
 .wc .n{font-family:var(--f-team);font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
 .wc .n .badge{font-size:13px;padding:1px 7px}
 .wc .camb{width:34px;height:34px}
-.wc .camb .ic{width:19px;height:19px}
+.wc .camb .ic{width:25px;height:25px}
 .wc .sub{font-family:var(--f-num);font-size:13px;color:var(--dim);display:flex;gap:10px;align-items:center;grid-column:2/-1}
 .wc .rv{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;font-family:var(--f-num);font-size:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}
 .wc .rv small{font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
@@ -446,6 +446,11 @@ body[data-wall="1"] .wall{display:grid}
     <small>Rozložení</small>
     <button type="button" class="mi" id="btnLayout"><span class="lbl">Pod sebe</span><em id="layNow"></em></button>
     <button type="button" class="mi" id="btnSide"><span class="lbl">Mapa vlevo</span><em id="sideNow"></em></button>
+    <small>Na mapě</small>
+    <button type="button" class="mi" data-fx="trail" aria-pressed="true"><span>Šmouha za autem podle rychlosti</span><em></em></button>
+    <button type="button" class="mi" data-fx="brake" aria-pressed="true"><span>Kroužek při brzdění</span><em></em></button>
+    <button type="button" class="mi" data-fx="zoom" aria-pressed="true"><span>Kamera reaguje na rychlost</span><em></em></button>
+    <button type="button" class="mi" data-fx="arc" aria-pressed="true"><span>Vymezení souboje na trati</span><em></em></button>
     <small>Data</small>
     <button type="button" class="mi" id="btnLoad"><span>Načíst data ze souboru…</span></button>
   </div>
@@ -604,7 +609,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.17";
+const VERSION="1.18";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -899,7 +904,7 @@ function buildMap(){
 }
 
 /* ---------- map zoom and pan ---------- */
-App.carScale=1;
+App.carScale=1; App.fx={trail:true,brake:true,zoom:true,arc:true};
 function applyView(){
   const B=App.vb,V=App.view; V.k=Math.min(8,Math.max(1,V.k));
   const w=B.w/V.k,h=B.h/V.k;
@@ -956,6 +961,9 @@ function initSplit(){
   document.addEventListener("click",e=>{ if(!menu.hidden&&!menu.contains(e.target)) openMenu(false); });
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!menu.hidden) openMenu(false); });
   $("btnLoad").addEventListener("click",()=>openMenu(false));
+  App.fx=Object.assign({trail:true,brake:true,zoom:true,arc:true},store.get("rr.fx",{}));
+  const fxShow=()=>menu.querySelectorAll("[data-fx]").forEach(b=>{ const on=!!App.fx[b.dataset.fx]; b.setAttribute("aria-pressed",on); b.querySelector("em").textContent=on?"zapnuto":"vypnuto"; });
+  menu.querySelectorAll("[data-fx]").forEach(b=>b.addEventListener("click",()=>{ App.fx[b.dataset.fx]=!App.fx[b.dataset.fx]; store.set("rr.fx",App.fx); fxShow(); renderAll(true); })); fxShow();
   applyLayout();
 }
 function toggleFollow(no){ if(App.follow.has(no)) App.follow.delete(no); else App.follow.add(no); store.set("rr.follow."+(App.model.race.event||""),[...App.follow]); renderAll(true); }
@@ -1017,34 +1025,34 @@ function renderMap(st){
   const bset=App.battle?new Set(App.battle.nos):null;
   { // camera: ease the view towards the followed car, or towards the whole selected battle, before the dots are placed
     const V=App.view, now=performance.now(), dt=Math.min(250,now-(App.camTs||now)), x0=V.cx, y0=V.cy, k0=V.k; let tx=null,ty=null,tk=null;
-    if(App.cam){ const s=st.find(x=>x.T.no===App.cam); if(s&&(onT(s)||inP(s))){ const p=posOf(s); tx=p[0]; ty=p[1]; tk=App.camK*(s.mode==="track"?1.2-.4*spU(s.f):1); } } // the view pulls back at speed and closes in under braking
+    if(App.cam){ const s=st.find(x=>x.T.no===App.cam); if(s&&(onT(s)||inP(s))){ const p=posOf(s); tx=p[0]; ty=p[1]; tk=App.camK*(s.mode==="track"&&App.fx.zoom?1.2-.4*spU(s.f):1); } } // the view pulls back at speed and closes in under braking
     else if(bset){ let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9,n=0; for(const s of st) if(bset.has(s.T.no)&&(onT(s)||inP(s))){ const p=posOf(s); x1=Math.min(x1,p[0]); y1=Math.min(y1,p[1]); x2=Math.max(x2,p[0]); y2=Math.max(y2,p[1]); n++; }
       if(n){ tx=(x1+x2)/2; ty=(y1+y2)/2; tk=Math.min(4.5,Math.max(1,(App.btK||1)*.72*Math.min(App.vb.w/(x2-x1+150),App.vb.h/(y2-y1+150)))); } }
     if(tx!=null){ App.camTs=now; const a=1-Math.exp(-dt/200); V.k+=(tk-V.k)*(1-Math.exp(-dt/420)); V.cx+=(tx-V.cx)*a; V.cy+=(ty-V.cy)*a; applyView(); App.camMoving=Math.abs(V.cx-x0)+Math.abs(V.cy-y0)>.05||Math.abs(V.k-k0)>.002; } else App.camMoving=false;
   }
-  const fx=!(App.playing&&!App.live&&App.speed>30), arc=[]; // the braking ring would only strobe at high replay speeds
+  const fx=App.fx.brake&&!(App.playing&&!App.live&&App.speed>30), arc=[]; let zDirty=App.zDirty; App.zDirty=false; // the braking ring would only strobe at high replay speeds
   for(const s of st){
     const T=s.T, ce=App.carEls.get(T.no); if(!ce) continue; const c=ce.cache;
     const show=onT(s)||inP(s);
     if(c.show!==show){ c.show=show; ce.g.style.display=show?"":"none"; }
-    const moving=show&&(s.mode==="track"||s.mode==="late");
+    const live=show&&(s.mode==="track"||s.mode==="late"), moving=live&&App.fx.trail;
     if(!moving){ if(c.tr!==""){ c.tr=""; ce.trail.setAttribute("d",""); } }
     if(!show) continue;
     const onTrack=onT(s), p=posOf(s), inB=!!(bset&&bset.has(T.no));
     ce.g.setAttribute("transform",`translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) scale(${App.carScale})`);
     let brk=false;
+    if(live){ const N=track.N, i=Math.floor((((s.f%1)+1)%1)*N)%N; brk=fx&&s.mode==="track"&&track.speedKmh[(i+3)%N]-track.speedKmh[i]<=-4; if(inB) arc.push(s.f); } // the ring is on only where the profile really slows down
     if(moving){ // streak behind the car: the faster, the longer; values come straight from the speed profile
-      const u=spU(s.f), len=.0025+.02*u*u, N=track.N, i0=(((s.f%1)+1)%1)*N; let d="M"+p[0].toFixed(1)+","+p[1].toFixed(1);
+      const u=spU(s.f), len=.0025+.02*u*u; let d="M"+p[0].toFixed(1)+","+p[1].toFixed(1);
       for(let j=1;j<=5;j++){ const q=track.at(s.f-len*j/5); d+="L"+q[0].toFixed(1)+","+q[1].toFixed(1); }
       ce.trail.setAttribute("d",d); c.tr=d; const w=(4+7*u)*App.carScale; if(c.tw!==w){ c.tw=w; ce.trail.setAttribute("stroke-width",w.toFixed(1)); }
-      const i=Math.floor(i0)%N; brk=fx&&s.mode==="track"&&track.speedKmh[(i+10)%N]-track.speedKmh[i]<-7;
-      if(inB) arc.push(s.f);
     }
     const cls="car"+(App.follow.has(T.no)?" fol":"")+(App.sel===T.no?" sel":"")+(inB?" bt":"")+(brk?" brk":"")+(s.mode==="held"?" held":s.mode==="late"?" late":onTrack?"":" inpit");
-    if(c.cls!==cls){ const top=App.follow.has(T.no)||App.sel===T.no||inB, was=c.top; c.cls=cls; c.top=top; ce.g.setAttribute("class",cls); if(top&&!was) App.carLayer.appendChild(ce.g); }
+    if(c.cls!==cls){ const top=App.follow.has(T.no)||App.sel===T.no||inB, was=c.top; c.cls=cls; c.top=top; ce.g.setAttribute("class",cls); if(top&&!was){ App.carLayer.appendChild(ce.g); zDirty=true; } }
   }
+  if(bset&&zDirty) for(const no of App.battle.nos){ const ce=App.carEls.get(no); if(ce) App.carLayer.appendChild(ce.g); } // the cars of the selected battle stay above all others
   { // band on the track joining the cars of the selected battle (shortest stretch that holds them all)
-    let d=""; if(arc.length>1){ const fs=arc.map(f=>((f%1)+1)%1).sort((a,b)=>a-b); let gi=0,g=-1; for(let i=0;i<fs.length;i++){ const nx=i+1<fs.length?fs[i+1]:fs[0]+1; if(nx-fs[i]>g){ g=nx-fs[i]; gi=i; } }
+    let d=""; if(App.fx.arc&&arc.length>1){ const fs=arc.map(f=>((f%1)+1)%1).sort((a,b)=>a-b); let gi=0,g=-1; for(let i=0;i<fs.length;i++){ const nx=i+1<fs.length?fs[i+1]:fs[0]+1; if(nx-fs[i]>g){ g=nx-fs[i]; gi=i; } }
       const a=fs[(gi+1)%fs.length], span=1-g; if(span<.45){ const n=Math.max(2,Math.ceil(span*track.N/3)); d="M"; for(let j=0;j<=n;j++){ const q=track.at(a+span*j/n); d+=(j?"L":"")+q[0].toFixed(1)+","+q[1].toFixed(1); } } }
     if(App.btArcD!==d){ App.btArcD=d; App.btArc.setAttribute("d",d); }
   }
@@ -1125,7 +1133,7 @@ function battleList(st,t){
   if(App.battleKeep&&now>=App.battleKeep.until) App.battleKeep=null;
   const pin=App.battle?mk(App.battle.nos,"on"):App.battleKeep?mk(App.battleKeep.nos,"keep"):null, used=new Set(pin?pin.cars.map(s=>s.T.no):[]), list=pin?[pin]:[];
   for(const b of det) if(!b.cars.some(s=>used.has(s.T.no))){ b.kind=""; list.push(b); }
-  const rows=new Map(); if(!App.onlyFol) for(const b of det) b.cars.forEach((s,i)=>rows.set(s.T.no,i===0?" bt-a":i===b.cars.length-1?" bt-z":" bt-m"));
+  const rows=new Map(); if(!App.onlyFol) for(const b of det) b.cars.forEach((s,i)=>{ const n=b.cars.length, mid=(n-1)>>1; rows.set(s.T.no,(i===0?" bt-a":i===n-1?" bt-z":" bt-m")+(i===mid?(n%2?" bt-i":" bt-ib"):"")); });
   if(App.battle) for(const no of App.battle.nos) rows.set(no,(rows.get(no)||"")+" bsel");
   App.btRow=rows; App.btList=list.slice(0,6);
 }
@@ -1145,7 +1153,7 @@ function renderBattles(st,t){
 function pickBattle(nos){
   const key=nos.slice().sort().join(","); if(App.battle&&App.battle.key===key){ leaveBattle(); return; }
   const k=App.battleKeep; if(k&&performance.now()<k.until&&nos.some(n=>k.nos.includes(n))) nos=[...new Set([...k.nos,...nos])]; // back within 30 s: the battle returns as it was left
-  App.battle=null; App.battleKeep=null; App.cam=null; App.battle={nos,key:nos.slice().sort().join(",")}; App.btK=1; App.camTs=null; App.camMoving=true; renderAll(true);
+  App.battle=null; App.battleKeep=null; App.cam=null; App.battle={nos,key:nos.slice().sort().join(",")}; App.zDirty=true; App.btK=1; App.camTs=null; App.camMoving=true; renderAll(true);
 }
 function leaveBattle(){ if(!App.battle) return; App.battleKeep={nos:App.battle.nos,until:performance.now()+30000}; App.battle=null; renderAll(true); }
 function setStrip(b){ App.strip=b?"b":"w"; store.set("rr.strip",App.strip); $("tabW").setAttribute("aria-pressed",!b); $("tabB").setAttribute("aria-pressed",!!b); $("watch").hidden=!!b; $("battles").hidden=!b; $("battles")._h=null; renderAll(true); }
