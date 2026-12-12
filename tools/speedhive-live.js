@@ -14,6 +14,8 @@
 (async () => {
   const VIEW = "https://aazzuurroo-mj.github.io/GUMBALKAN/";
   const POLL_MS = 2500;
+  // dotaz, který do 8 vteřin neodpoví, se zruší – jinak by jeden zaseknutý dotaz zastavil celé vysílání
+  const tfetch = (u, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); return fetch(u, Object.assign({ signal: c.signal }, o || {})).finally(() => clearTimeout(t)); };
   const m = location.pathname.match(/livetiming\/([^/]+)\/sessions\/([^/]+)/);
   if (!m) { console.error("Otevři nejdřív stránku konkrétní session (…/livetiming/<akce>/sessions/<session>)."); return; }
   if (window.__rrLive) window.__rrLive.stop();
@@ -32,7 +34,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const comps = {}, seen = {};
   let full = true, timer = null, stopped = false, track = "", sent = 0;
-  try { const ev = await fetch(api + "?sessions=true").then(r => r.json()); track = (ev.t && ev.t.n) || ""; } catch (e) { /* název trati není nutný */ }
+  try { const ev = await tfetch(api + "?sessions=true").then(r => r.json()); track = (ev.t && ev.t.n) || ""; } catch (e) { /* název trati není nutný */ }
 
   const onMsg = e => { if (e.source === win && e.origin === origin && e.data && e.data.type === "rr-ready") full = true; };
   window.addEventListener("message", onMsg);
@@ -43,11 +45,11 @@
     if (stopped) return;
     if (win.closed) { say("okno přehrávače je zavřené, vysílání skončilo"); btn.textContent = "Zavřít"; return; }
     try {
-      const data = await fetch(base + "/data").then(r => { if (!r.ok) throw new Error("Speedhive " + r.status); return r.json(); }), at = Date.now(), changed = {};
+      const data = await tfetch(base + "/data").then(r => { if (!r.ok) throw new Error("Speedhive " + r.status); return r.json(); }), at = Date.now(), changed = {};
       let todo = data.l.filter(c => seen[c.id] !== c.ls + "|" + c.tTm).length, done = 0;
       for (const c of data.l) {
         const sig = c.ls + "|" + c.tTm; if (seen[c.id] === sig) continue;
-        const r = await fetch(`${base}/competitor/${c.id}`); comps[c.id] = r.ok ? await r.json() : null;   // 404 = tým zatím neodjel žádné kolo
+        const r = await tfetch(`${base}/competitor/${c.id}`); comps[c.id] = r.ok ? await r.json() : null;   // 404 = tým zatím neodjel žádné kolo
         seen[c.id] = sig; changed[c.id] = comps[c.id];
         if (todo > 5) say(`načítám kola ${++done}/${todo}`);
         await sleep(60); if (stopped) return;
