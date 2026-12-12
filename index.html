@@ -609,7 +609,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.19";
+const VERSION="1.20";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -1265,8 +1265,8 @@ function buildSpeeds(){ const box=$("speeds"); box.innerHTML=""; for(const s of 
 const p2=n=>String(n).padStart(2,"0");
 function setMode(live){
   if(!!App.live===!!live) return;
-  if(live){ App.wasPlaying=App.playing; setPlaying(false); App.live=true; App.recT=App.t; }
-  else { App.live=false; if(App.model&&App.model.race.live&&App.rec){ showTrack(App.rec.tr); App.setRace(App.rec.race,{keepTime:true}); } else if(App.rec){ $("evName").textContent=App.rec.race.event||"Závod"; $("evSub").textContent=[App.rec.race.session,App.rec.race.date,track.name].filter(Boolean).join(" · "); }
+  if(live){ App.wasPlaying=App.playing; setPlaying(false); App.live=true; App.recT=App.t; Relay.start(); }
+  else { App.live=false; Relay.stop(); if(App.model&&App.model.race.live&&App.rec){ showTrack(App.rec.tr); App.setRace(App.rec.race,{keepTime:true}); } else if(App.rec){ $("evName").textContent=App.rec.race.event||"Závod"; $("evSub").textContent=[App.rec.race.session,App.rec.race.date,track.name].filter(Boolean).join(" · "); }
     App.t=App.recT||0; App.jumped=true; renderAll(true); if(App.wasPlaying) setPlaying(true); }
   document.body.dataset.mode=live?"live":"replay";
   $("mRec").setAttribute("aria-pressed",!live); $("mLive").setAttribute("aria-pressed",!!live);
@@ -1300,8 +1300,22 @@ async function feedMsg(m){
   for(const c of m.data.l){ const k=Feed.raw.competitors[c.id], last=k&&k.results&&k.results[k.results.length-1]; if(last&&last.tTm){ c.tTm=last.tTm; if(last.ls!=null) c.ls=last.ls; } }
   const race=Sources.fromSpeedhiveRaw(Feed.raw); race.pitsGiven=race.teams.some(T=>T.pitIn.length);
   const id=feedTrackId(m.track); if(Feed.trackId!==id||!Feed.tr){ Feed.trackId=id; Feed.tr=await getJson("tracks/"+id+".json"); }
-  Live.feed(race,()=>Feed.t0+(Date.now()-Feed.at),Feed.tr);
+  Live.feed(race,()=>Feed.t0+(Date.now()-Feed.at),Feed.tr); Relay.source=true; Relay.up(race);
 }
+/* ---------- relay: the player that gets the data from the Speedhive page passes the race on, the others read it ----------
+   One small worker keeps the latest state. The player with the feed posts the whole race every few seconds;
+   every other player in live mode asks for it and shows it the same way. */
+const Relay={url:"https://gumbalkan-live.moravec-jachym.workers.dev/state",source:false,lastUp:0,busy:false,timer:null,tr:null,trackId:null,got:null,
+  up(race){ const now=Date.now(); if(this.busy||now-this.lastUp<3000) return; this.busy=true; this.lastUp=now;
+    const body=JSON.stringify({v:1,raceMs:Math.round(Live.now()),track:Feed.trackId,race:Object.assign({},race,{live:undefined})});
+    fetch(this.url,{method:"POST",body,headers:{"Content-Type":"text/plain"}}).catch(()=>{}).then(()=>{ this.busy=false; }); },
+  async poll(){ if(!App.live||this.source||(Live.active&&!this.got)) return; // only when this player has no feed of its own (and no trial run)
+    try{ const r=await fetch(this.url,{cache:"no-store"}); if(r.status!==200) return; const p=await r.json(), at=Date.now(); if(!p||!p.state||!p.state.race||p.age>180000){ if(this.got&&Live.active){ this.got=null; Live.stop(); } return; }
+      const st=p.state, id=new URLSearchParams(location.search).get("track")||st.track||"most"; if(this.trackId!==id||!this.tr){ this.trackId=id; this.tr=await getJson("tracks/"+id+".json"); }
+      if(!App.live||this.source) return; this.got={raceMs:st.raceMs+p.age,at}; Live.feed(st.race,()=>this.got.raceMs+(Date.now()-this.got.at),this.tr);
+    }catch(_){} },
+  start(){ if(this.timer) return; this.poll(); this.timer=setInterval(()=>this.poll(),4000); },
+  stop(){ clearInterval(this.timer); this.timer=null; if(this.got){ this.got=null; if(Live.active) Live.stop(); } } };
 window.addEventListener("message",e=>{ if(e.origin!==Feed.origin||!e.data||e.data.type!=="rr-live"||!e.data.data||!Array.isArray(e.data.data.l)) return; feedMsg(e.data).catch(err=>{ $("note").textContent="Live data se nepodařilo zpracovat: "+err.message; }); });
 function liveShow(){
   { const c=App.catalog||[], sr=$("simRace"); $("lwSim").hidden=!c.length; if(c.length&&!sr.options.length) sr.innerHTML=c.map(r=>`<option value="${esc(r.id)}">${esc((r.date?r.date+" · ":"")+(r.title||r.id))}</option>`).join(""); }
@@ -1349,7 +1363,7 @@ function liveSmooth(st){
 }
 // Test feed (no button for it): ?mode=live&sim=<race id>&at=<minutes>&x=<speed> plays a recorded race as if it were running now.
 async function startSim(id,atMin,rate){
-  const e=(App.catalog||[]).find(r=>r.id===id); if(!e) return;
+  const e=(App.catalog||[]).find(r=>r.id===id); if(!e) return; Relay.got=null;
   const [raw,tr]=await Promise.all([getJson(e.file),getJson(e.trackFile||("tracks/"+(e.track||"most")+".json"))]); const R=Sources.fromAny(raw), ev=[];
   for(const T of R.teams){ if(!(T.laps||[]).length) continue; let c=T.startOffset||0; ev.push({t:c,no:T.no}); const pit=new Set(T.pitIn||[]); T.laps.forEach((L,i)=>{ c+=L; ev.push({t:c,no:T.no,pit:pit.has(i)}); }); }
   ev.sort((a,b)=>a.t-b.t); const w0=Date.now(), t0=atMin*60000, lat=x=>1500+((x.t*7919)%3000); let i=0;
@@ -1433,7 +1447,7 @@ async function boot(){
 }
 $("racePick").addEventListener("change",async e=>{ try{ history.replaceState(null,"","?race="+encodeURIComponent(e.target.value)); }catch(_){} try{ await loadRace(e.target.value); setPlaying(true); }catch(err){ $("note").textContent="Závod se nepodařilo načíst: "+err.message; } });
 boot();
-window.RaceReplay={App,Sources,buildModel,buildTrack,Live,Feed,seekTo};
+window.RaceReplay={App,Sources,buildModel,buildTrack,Live,Feed,Relay,seekTo};
 </script>
 </body>
 </html>
