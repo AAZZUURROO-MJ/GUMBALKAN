@@ -609,7 +609,7 @@ function buildTrack(tr){
    Everything is derived from lap times: crossing times, a per-lap plan
    (where the car is inside the lap) and the standings at any moment.
    ===================================================================== */
-const VERSION="1.18";
+const VERSION="1.19";
 const TOW_FROM_MS=600000, TOW_LAP_MS=380000; // from 10 minutes over the usual lap a stop on track is treated as a tow to the pits; towing speed in ms per whole lap (about 40 km/h)
 const PIT_IN_MS=20000, PIT_OUT_MS=14000, STOP_GUESS_MS=120000, LATE_START_MS=120000;
 function buildModel(race,track){
@@ -1110,16 +1110,17 @@ function pitLoss(){ if(App.pitLoss!==undefined) return App.pitLoss; const ex=[];
 // position the car would come back in if it stopped now
 function rejoinPos(s,st){ const loss=pitLoss(); if(!loss||s.mode!=="track"||s.k===0) return null; const prog=x=>x.laps+(x.mode==="track"||x.mode==="held"||x.mode==="late"?track.tfOf(x.f):0), ps=prog(s); let n=s.pos;
   for(let i=st.indexOf(s)+1;i<st.length;i++){ const x=st[i]; if(x.T.dns||x.mode==="out"||x.mode==="dns") continue; const d=ps-prog(x); if(d<=0||d*(paceOf(x.T,x.k)||App.model.fieldPred||120000)<loss) n++; } return n; }
-// groups of cars next to each other in the order that are within 2.5 s, or closing fast enough to meet within 8 laps
+const BATTLE_GAP=7500; // ms: cars this close at the line are fighting
+// groups of cars next to each other in the order that are within BATTLE_GAP, or closing fast enough to meet within 8 laps
 function findBattles(st,t){
   const M=App.model; if(t<=0||t>=M.leaderEnd||M.flags.some(w=>t>=w.a&&t<w.b)) return [];
   const act=s=>s.mode==="track"&&s.k>1, link=[];
   for(let i=1;i<st.length;i++){ const b=st[i],a=st[i-1]; link[i]=null; if(!act(a)||!act(b)||!b.gap||b.gap.ms==null) continue;
-    const g=b.gap.ms, pa=paceOf(a.T,a.k), pb=paceOf(b.T,b.k), d=pa&&pb?pb-pa:0, eta=d<-150&&g>2500?g/-d:null; // d<0: the car behind is faster
-    if(g<=2500||(eta!=null&&eta<=8&&g<=25000)) link[i]={g,d,eta}; }
+    const g=b.gap.ms, pa=paceOf(a.T,a.k), pb=paceOf(b.T,b.k), d=pa&&pb?pb-pa:0, eta=d<-150&&g>BATTLE_GAP?g/-d:null; // d<0: the car behind is faster
+    if(g<=BATTLE_GAP||(eta!=null&&eta<=8&&g<=25000)) link[i]={g,d,eta}; }
   const out=[];
   for(let i=1;i<st.length;i++){ if(!link[i]) continue; let j=i; while(j+1<st.length&&link[j+1]) j++; const cars=st.slice(i-1,j+1), ls=link.slice(i,j+1), minG=Math.min(...ls.map(l=>l.g));
-    out.push({cars,ls,score:(minG<=2500?60:30)+cars.length*8-cars[0].pos*1.2-minG/500+(cars.some(s=>App.follow.has(s.T.no))?40:0)}); i=j; }
+    out.push({cars,ls,score:(minG<=BATTLE_GAP?60:30)+cars.length*8-cars[0].pos*1.2-minG/500+(cars.some(s=>App.follow.has(s.T.no))?40:0)}); i=j; }
   return out.sort((a,b)=>b.score-a.score).slice(0,5);
 }
 const fmtS=ms=>(ms/1000).toFixed(1).replace(".",",")+" s";
@@ -1128,7 +1129,7 @@ const fmtS=ms=>(ms/1000).toFixed(1).replace(".",",")+" s";
 function battleList(st,t){
   const det=findBattles(st,t), now=performance.now(), M=App.model;
   const mk=(nos,kind)=>{ const cars=st.filter(s=>nos.includes(s.T.no)); if(cars.length<2) return null; const ls=[];
-    for(let i=1;i<cars.length;i++){ const g=M.gapTo(cars[i],cars[i-1],t)||{}, pa=paceOf(cars[i-1].T,cars[i-1].k), pb=paceOf(cars[i].T,cars[i].k), d=pa&&pb?pb-pa:0; ls.push({g:g.ms!=null?g.ms:null,laps:g.laps||0,d,eta:g.ms!=null&&d<-150&&g.ms>2500&&g.ms/-d<=15?g.ms/-d:null}); }
+    for(let i=1;i<cars.length;i++){ const g=M.gapTo(cars[i],cars[i-1],t)||{}, pa=paceOf(cars[i-1].T,cars[i-1].k), pb=paceOf(cars[i].T,cars[i].k), d=pa&&pb?pb-pa:0; ls.push({g:g.ms!=null?g.ms:null,laps:g.laps||0,d,eta:g.ms!=null&&d<-150&&g.ms>BATTLE_GAP&&g.ms/-d<=15?g.ms/-d:null}); }
     return {cars,ls,kind}; };
   if(App.battleKeep&&now>=App.battleKeep.until) App.battleKeep=null;
   const pin=App.battle?mk(App.battle.nos,"on"):App.battleKeep?mk(App.battleKeep.nos,"keep"):null, used=new Set(pin?pin.cars.map(s=>s.T.no):[]), list=pin?[pin]:[];
